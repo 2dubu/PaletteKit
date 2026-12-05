@@ -96,7 +96,7 @@ jobs:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
 
@@ -156,10 +156,19 @@ jobs:
           echo "Using $DEVICE_NAME ($UDID) on $RUNTIME_ID"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
+      # Build separately so a slow cold build cannot exhaust the short
+      # limits that bound a hung test run.
+      - name: Build iOS tests
+        timeout-minutes: 10
+        run: |
+          xcodebuild build-for-testing \
+            -scheme PaletteKit-Package \
+            -destination "id=${{ steps.sim.outputs.udid }}"
+
       - name: Test async loader and view suites
         timeout-minutes: 5
         run: |
-          xcodebuild test \
+          xcodebuild test-without-building \
             -scheme PaletteKit-Package \
             -only-testing:PaletteKitTests/AsyncTestSupportTests \
             -only-testing:PaletteKitTests/AsyncPaletteGraphicLoaderTests \
@@ -170,7 +179,7 @@ jobs:
       - name: Test remaining iOS core suite
         timeout-minutes: 5
         run: |
-          xcodebuild test \
+          xcodebuild test-without-building \
             -scheme PaletteKit-Package \
             -only-testing:PaletteKitTests \
             -skip-testing:PaletteKitTests/AsyncTestSupportTests \

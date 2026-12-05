@@ -4,7 +4,30 @@ All notable changes to PaletteKit are documented here.
 
 ## Unreleased
 
+### Added
+- Palette-only initialization for `PaletteGraphic` and `PaletteGraphicView`
+  without an explicit `swatches: nil` argument.
+- A default no-op `Quantizer.prepare()` for custom quantizers that need no setup.
+
 ### Fixed
+- Correct Display P3-to-OKLCH conversion to use the P3-to-sRGB matrix direction
+  while preserving out-of-gamut intermediate values. Clarify that OKLCH
+  quantization returns sRGB colors, and document the raw-channel average fallback.
+- Prevent swatch roles from reusing the same RGB color when palette entries
+  have different population metadata. `PaletteColor` equality and hashing
+  continue to include population and proportion.
+- Honor `AsyncPaletteGraphicView.configuration.swatchStrategy`; the top-level
+  `swatchStrategy` property now accesses the same setting, so the latest
+  assignment through either property applies.
+- Correct custom transition documentation: timing comes from the animation;
+  the separate optional duration remains compatibility metadata.
+- Async palette cache keys preserve typed caller keys and stable image source identity.
+- Explicit reloads bypass cached palettes and replace them with newly extracted results.
+- Respect row padding when sampling and averaging public pixel buffers; reject
+  malformed layouts before reading bytes. The nonthrowing average API returns
+  an empty palette for invalid layouts.
+- Reject nonpositive downsample limits with an error instead of attempting an
+  invalid conversion or silently replacing the limit.
 - Cancelled async palette requests no longer report late failures and can be restarted.
 - UIKit async graphics show their placeholder while loading, after failure, or after
   clearing the source, and preserve source changes made by completion callbacks.

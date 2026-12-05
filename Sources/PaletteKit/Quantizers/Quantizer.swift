@@ -25,10 +25,18 @@ public struct QuantizedColor: Hashable, Sendable {
 public protocol Quantizer: Sendable {
     var name: String { get }
 
+    /// Prepares resources before quantization. The default implementation does nothing.
     func prepare() async throws
 
     func quantize(
         pixels: [PixelTriplet],
         maxColors: Int
     ) async throws -> [QuantizedColor]
+}
+
+public extension Quantizer {
+    /// Synchronous so that it never outranks a conformer's own synchronous
+    /// `prepare()`. Call `prepare()` with `try await`: a plain call on a type
+    /// whose implementation is `async` selects this no-op instead.
+    func prepare() {}
 }

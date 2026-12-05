@@ -70,6 +70,20 @@ AsyncPaletteGraphic(
 ) { Color.clear }
 ```
 
+A cached result is reused only when the source, the extraction options, and
+the `cacheKey` all match. The key supplements the source; it does not replace
+it. Sources match as follows:
+
+- `.url(_:)` matches by its absolute URL string.
+- `.data(_:)` matches by its encoded bytes, so equal data matches even when it
+  arrives in a new `Data` value.
+- `.cgImage(_:)` matches only the same `CGImage` instance while it is alive.
+  A newly decoded image is extracted again, even with the same `cacheKey`.
+
+``AsyncPaletteGraphicView/reload()`` skips the cached result and replaces it
+once the new extraction succeeds. If that extraction fails, the previous entry
+is kept.
+
 To bypass caching entirely, pass `cache: nil`. To clear, call
 ``PaletteCache/clear()``.
 

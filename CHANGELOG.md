@@ -21,6 +21,8 @@ All notable changes to PaletteKit are documented here.
   assignment through either property applies.
 - Correct custom transition documentation: timing comes from the animation;
   the separate optional duration remains compatibility metadata.
+- Async palette cache keys preserve typed caller keys and stable image source identity.
+- Explicit reloads bypass cached palettes and replace them with newly extracted results.
 
 ## 2.2.0
 

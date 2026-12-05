@@ -35,5 +35,8 @@ public protocol Quantizer: Sendable {
 }
 
 public extension Quantizer {
+    /// Synchronous so that it never outranks a conformer's own synchronous
+    /// `prepare()`. Call `prepare()` with `try await`: a plain call on a type
+    /// whose implementation is `async` selects this no-op instead.
     func prepare() {}
 }

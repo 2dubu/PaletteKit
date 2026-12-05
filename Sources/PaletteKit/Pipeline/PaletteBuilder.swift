@@ -12,7 +12,7 @@ public struct PaletteBuilder: Sendable {
             return Palette(colors: [], colorSpaceUsed: colorSpaceUsed, timings: timings)
         }
         let totalPopulation = quantized.reduce(0) { $0 + $1.population }
-        let sorted = quantized.sorted { $0.population > $1.population }
+        let sorted = Self.mergingDuplicateColors(quantized).sorted { $0.population > $1.population }
 
         let colors = sorted.map { entry -> PaletteColor in
             let proportion = totalPopulation > 0
@@ -26,6 +26,23 @@ public struct PaletteBuilder: Sendable {
         }
 
         return Palette(colors: colors, colorSpaceUsed: colorSpaceUsed, timings: timings)
+    }
+
+    /// Distinct quantized colors can resolve to one RGB value, for example
+    /// when OKLCH boxes that differ only in hue convert back to the same
+    /// near-black. Merging them keeps each color's full population together.
+    private static func mergingDuplicateColors(_ quantized: [QuantizedColor]) -> [QuantizedColor] {
+        var merged: [QuantizedColor] = []
+        var indexByColor: [PixelTriplet: Int] = [:]
+        for entry in quantized {
+            if let index = indexByColor[entry.color] {
+                merged[index].population += entry.population
+            } else {
+                indexByColor[entry.color] = merged.count
+                merged.append(entry)
+            }
+        }
+        return merged
     }
 
     /// Averages sampled RGB channels.

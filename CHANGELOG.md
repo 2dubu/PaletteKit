@@ -8,6 +8,9 @@ All notable changes to PaletteKit are documented here.
 - Correct Display P3-to-OKLCH conversion to use the P3-to-sRGB matrix direction
   while preserving out-of-gamut intermediate values. Clarify that OKLCH
   quantization returns sRGB colors, and document the raw-channel average fallback.
+- Prevent swatch roles from reusing the same RGB color when palette entries
+  have different population metadata. `PaletteColor` equality and hashing
+  continue to include population and proportion.
 
 ## 2.2.0
 

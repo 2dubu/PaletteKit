@@ -31,6 +31,8 @@ All notable changes to PaletteKit are documented here.
 - Cancelled async palette requests no longer report late failures and can be restarted.
 - UIKit async graphics show their placeholder while loading, after failure, or after
   clearing the source, and preserve source changes made by completion callbacks.
+- Merge palette entries that resolve to the same RGB value, so each color
+  appears once with its combined population.
 
 ## 2.2.0
 

@@ -132,11 +132,25 @@ public struct PaletteExtractor: Sendable {
                 throw PaletteError.allPixelsFiltered
             case .averageOnly, .relax:
                 let timings = collectTimings ? buildTimings(&timingsBuilder, clock: clock, totalStart: totalStart) : nil
-                return builder.averageFallback(
+                let fallback = builder.averageFallback(
                     buffer: buffer,
                     quality: options.quality.strideValue,
                     colorSpaceUsed: outputColorSpace,
                     timings: timings
+                )
+                // OKLCH extraction returns sRGB colors, so the raw average of a
+                // Display P3 source needs the same conversion as quantized ones.
+                guard options.colorSpace == .oklch, buffer.colorSpace == .displayP3 else { return fallback }
+                return Palette(
+                    colors: fallback.colors.map { color in
+                        PaletteColor(
+                            rgb: OKLCHConversion.displayP3ToSRGB(color.rgb),
+                            population: color.population,
+                            proportion: color.proportion
+                        )
+                    },
+                    colorSpaceUsed: fallback.colorSpaceUsed,
+                    timings: fallback.timings
                 )
             }
         }

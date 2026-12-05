@@ -23,10 +23,10 @@ space when the default OKLCH pipeline is used.
 > mode; it does not make the returned RGB values Display P3 coordinates.
 
 If filtering removes every sampled pixel and extraction uses the average
-fallback, that fallback averages the rasterized source channels directly.
-It does not run the OKLCH conversion or convert P3 channels to sRGB. For P3
-sources, these fallback channels therefore retain their source interpretation,
-while the built-in UI adapters still interpret them as sRGB.
+fallback, that fallback averages the rasterized source channels. With the
+`.oklch` option, the average of a Display P3 source is then converted to sRGB,
+so it follows the same output contract as quantized colors. The direct `.sRGB`
+and `.displayP3` modes return the raw average.
 
 ## Why does PaletteKit use OKLCH?
 

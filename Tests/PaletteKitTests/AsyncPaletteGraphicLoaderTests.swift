@@ -160,7 +160,7 @@ struct AsyncPaletteGraphicLoaderTests {
         let a = ResolutionContext(image: .url(url), options: .init(), cacheKey: nil)
         let b = ResolutionContext(image: .url(url), options: .init(), cacheKey: nil)
         #expect(a.storageKey == b.storageKey)
-        #expect(a.hashValue == b.hashValue)  // still works, derived from storageKey
+        #expect(a.hashValue == b.hashValue)
     }
 
     @Test("ResolutionContext: different cacheKey produces different storageKey")

@@ -29,9 +29,13 @@ struct AsyncPaletteCacheIdentityTests {
         let a = ResolutionContext(image: .data(Data(bytes)), options: .init(), cacheKey: "data")
         let b = ResolutionContext(image: .data(Data(bytes)), options: .init(), cacheKey: "data")
         let c = ResolutionContext(image: .data(Data(bytes + [43])), options: .init(), cacheKey: "data")
+        // Same length and leading bytes as `a`, so only a full comparison tells them apart.
+        let d = ResolutionContext(image: .data(Data(bytes.dropLast() + [43])), options: .init(), cacheKey: "data")
         #expect(a == b)
         #expect(a.storageKey == a.storageKey)
         #expect(a != c)
+        #expect(a != d)
+        #expect(Set([a, b, c, d]).count == 3)
         let cache = PaletteCache(countLimit: 4)
         let expected = AsyncTestSupport.makePalette()
         cache.set(palette: expected, swatches: nil, forKey: a.storageKey)

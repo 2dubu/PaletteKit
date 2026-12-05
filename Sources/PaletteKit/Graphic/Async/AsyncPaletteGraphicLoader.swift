@@ -15,13 +15,7 @@ struct ResolutionContext: Hashable {
         self.image = image
         self.options = options
         self.cacheKey = cacheKey
-        let source: SourceIdentity
-        switch image {
-        case .url(let url): source = .url(url.absoluteString)
-        case .data(let data): source = .data(SHA256.hash(data: data))
-        case .cgImage(let image): source = .cgImage(ImageIdentity(image))
-        }
-        self.storageKey = StorageKey(source: source, options: Self.optionsFingerprint(options), caller: cacheKey)
+        self.optionsFingerprint = Self.optionsFingerprint(options)
     }
 
     /// A caller key supplements the source and extraction options.
@@ -53,7 +47,20 @@ struct ResolutionContext: Hashable {
         func hash(into hasher: inout Hasher) { hasher.combine(id) }
     }
 
-    let storageKey: StorageKey
+    private let optionsFingerprint: String
+
+    /// Builds the cache identity. Encoded data is hashed here rather than in
+    /// `init`, because views create and compare contexts on the main thread
+    /// far more often than they reach the cache.
+    var storageKey: StorageKey {
+        let source: SourceIdentity
+        switch image {
+        case .url(let url): source = .url(url.absoluteString)
+        case .data(let data): source = .data(SHA256.hash(data: data))
+        case .cgImage(let image): source = .cgImage(ImageIdentity(image))
+        }
+        return StorageKey(source: source, options: optionsFingerprint, caller: cacheKey)
+    }
 
     private static func optionsFingerprint(_ options: ExtractionOptions) -> String {
         // Timing collection does not invalidate a cached palette.
@@ -79,11 +86,38 @@ struct ResolutionContext: Hashable {
     }
 
     func hash(into hasher: inout Hasher) {
-        hasher.combine(storageKey)
+        hasher.combine(optionsFingerprint)
+        hasher.combine(cacheKey)
+        switch image {
+        case .url(let url): hasher.combine(url.absoluteString)
+        case .data(let data): hasher.combine(data)
+        case .cgImage(let image): hasher.combine(ObjectIdentifier(image))
+        }
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.storageKey == rhs.storageKey
+        guard lhs.optionsFingerprint == rhs.optionsFingerprint, lhs.cacheKey == rhs.cacheKey else {
+            return false
+        }
+        switch (lhs.image, rhs.image) {
+        case (.url(let lhs), .url(let rhs)):
+            return lhs.absoluteString == rhs.absoluteString
+        case (.data(let lhs), .data(let rhs)):
+            // Copies of one `Data` share storage, which settles the common
+            // case without comparing every byte.
+            return sharesStorage(lhs, rhs) || lhs == rhs
+        case (.cgImage(let lhs), .cgImage(let rhs)):
+            return lhs === rhs
+        default:
+            return false
+        }
+    }
+
+    private static func sharesStorage(_ lhs: Data, _ rhs: Data) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        return lhs.withUnsafeBytes { lhsBytes in
+            rhs.withUnsafeBytes { rhsBytes in lhsBytes.baseAddress == rhsBytes.baseAddress }
+        }
     }
 
     var isCacheable: Bool {
@@ -135,8 +169,10 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
         task?.cancel()
         lastContext = context
 
+        let storageKey = cache != nil && context.isCacheable ? context.storageKey : nil
+
         // Cache hit path — synchronous resolution.
-        if !bypassCache, let cache, context.isCacheable, let entry = cache.entry(forKey: context.storageKey) {
+        if !bypassCache, let cache, let storageKey, let entry = cache.entry(forKey: storageKey) {
             phase = .success(palette: entry.palette, swatches: entry.swatches, fromCache: true)
             onSuccess?(entry.palette, entry.swatches, true)
             return
@@ -155,8 +191,8 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
                 )
                 try Task.checkCancellation()
                 guard let self else { return }
-                if let cache, context.isCacheable {
-                    cache.set(palette: palette, swatches: swatches, forKey: context.storageKey)
+                if let cache, let storageKey {
+                    cache.set(palette: palette, swatches: swatches, forKey: storageKey)
                 }
                 self.phase = .success(palette: palette, swatches: swatches, fromCache: false)
                 onSuccessCallback?(palette, swatches, false)

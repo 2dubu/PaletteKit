@@ -28,16 +28,33 @@ public enum OKLCHConversion {
     }
 
     public static func displayP3ToOKLCH(_ rgb: RGB) -> OKLCH {
+        let linear = displayP3ToLinearSRGB(rgb)
+        return linearRGBToOKLCH(lr: linear.r, lg: linear.g, lb: linear.b)
+    }
+
+    /// Converts Display P3 channels to 8-bit sRGB, clamping colors that fall
+    /// outside the sRGB gamut.
+    static func displayP3ToSRGB(_ rgb: RGB) -> RGB {
+        let linear = displayP3ToLinearSRGB(rgb)
+        return RGB(
+            r: linearToSRGB(linear.r),
+            g: linearToSRGB(linear.g),
+            b: linearToSRGB(linear.b)
+        )
+    }
+
+    @inline(__always)
+    private static func displayP3ToLinearSRGB(_ rgb: RGB) -> (r: Double, g: Double, b: Double) {
         let pr = p3ToLinear(rgb.r)
         let pg = p3ToLinear(rgb.g)
         let pb = p3ToLinear(rgb.b)
         // Linear Display P3 -> XYZ D65 -> linear sRGB (CSS Color 4).
-        // Keep signed and above-one channels until OKLab conversion: clipping
-        // here would discard the part of Display P3 outside the sRGB gamut.
+        // Channels stay signed and may exceed one: clipping here would
+        // discard the part of Display P3 outside the sRGB gamut.
         let lr = 1.224_940_176_3 * pr - 0.224_940_176_3 * pg
         let lg = -0.042_056_954_7 * pr + 1.042_056_954_7 * pg
         let lb = -0.019_637_554_6 * pr - 0.078_636_045_6 * pg + 1.098_273_600_1 * pb
-        return linearRGBToOKLCH(lr: lr, lg: lg, lb: lb)
+        return (lr, lg, lb)
     }
 
     public static func oklchToRGB(_ value: OKLCH) -> RGB {

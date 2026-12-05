@@ -33,6 +33,10 @@ All notable changes to PaletteKit are documented here.
   clearing the source, and preserve source changes made by completion callbacks.
 - Merge palette entries that resolve to the same RGB value, so each color
   appears once with its combined population.
+- Return an image's own colors from OKLCH extraction when it has no more
+  distinct sampled colors than `colorCount`, converting Display P3 sources to
+  sRGB; they were previously rounded through quantized OKLCH coordinates, which
+  could also collapse close shades. Custom quantizers are unaffected.
 
 ## 2.2.0
 

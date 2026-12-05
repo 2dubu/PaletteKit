@@ -31,6 +31,29 @@ struct OKLCHConversionTests {
         }
     }
 
+    @Test("Display P3 converts to clamped sRGB and keeps neutrals unchanged")
+    func displayP3ToSRGB() {
+        // Calculated through lin_P3 -> lin_P3_to_XYZ -> XYZ_to_lin_sRGB ->
+        // gam_sRGB from CSS Color 4. Primaries and the cyan fall outside the
+        // sRGB gamut and clamp per channel.
+        let references: [(RGB, RGB)] = [
+            (RGB(r: 255, g: 0, b: 0), RGB(r: 255, g: 0, b: 0)),
+            (RGB(r: 0, g: 255, b: 0), RGB(r: 0, g: 255, b: 0)),
+            (RGB(r: 0, g: 0, b: 255), RGB(r: 0, g: 0, b: 255)),
+            (RGB(r: 200, g: 100, b: 50), RGB(r: 215, g: 93, b: 31)),
+            (RGB(r: 120, g: 60, b: 180), RGB(r: 129, g: 56, b: 187)),
+            (RGB(r: 230, g: 200, b: 90), RGB(r: 236, g: 199, b: 64)),
+            (RGB(r: 40, g: 160, b: 220), RGB(r: 0, g: 163, b: 226)),
+        ]
+        for (displayP3, expected) in references {
+            #expect(OKLCHConversion.displayP3ToSRGB(displayP3) == expected)
+        }
+        for value in UInt8.min...UInt8.max {
+            let neutral = RGB(r: value, g: value, b: value)
+            #expect(OKLCHConversion.displayP3ToSRGB(neutral) == neutral)
+        }
+    }
+
     @Test("Display P3 and sRGB share the same neutral axis")
     func neutralAxisMatchesSRGB() {
         for value in UInt8.min...UInt8.max {

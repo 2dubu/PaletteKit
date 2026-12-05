@@ -58,6 +58,10 @@ RGB.
   matrix so Display P3 source coordinates are interpreted correctly before
   quantization.
 
+When the sampled pixels contain no more distinct colors than `colorCount`, the
+built-in quantizers skip this conversion and return those colors unchanged,
+converting Display P3 sources directly to sRGB.
+
 The built-in SwiftUI, UIKit, and Core Graphics result adapters emit sRGB. See
 <doc:ColorSpaces> for the distinction between P3-aware source processing and
 end-to-end P3 rendering.

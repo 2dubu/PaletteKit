@@ -153,7 +153,7 @@ public final class AsyncPaletteGraphicView: UIView {
 
     private func reloadIfNeeded() {
         guard let imageSource else {
-            cancel()
+            loader.reset()
             showPlaceholder()
             return
         }

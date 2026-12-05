@@ -66,6 +66,21 @@ struct AsyncPaletteLifecycleTests {
         }
     }
 
+    @Test("UIKit keeps a resolved graphic when cancel is followed by the same source")
+    func cancelKeepsResolvedGraphic() async throws {
+        let view = AsyncPaletteGraphicView(frame: .zero)
+        view.cache = nil
+        view.transition = nil
+        let image = AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40))
+        try await resolve(view, image: image)
+        let graphic = try #require(view.subviews.first { $0 is PaletteGraphicView })
+
+        view.cancel()
+        view.imageSource = .cgImage(image)
+
+        #expect(view.subviews.contains { $0 === graphic })
+    }
+
     @Test("UIKit shows placeholder after clearing, while loading, and after failure")
     func placeholderFollowsSourceLifecycle() async throws {
         let view = AsyncPaletteGraphicView(frame: .zero)

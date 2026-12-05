@@ -168,8 +168,18 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
         let cancelled = task
         cancelled?.cancel()
         task = nil
-        lastContext = nil
+        // Forget only an interrupted load so it can restart. A completed
+        // result stays current, so loading its context again is still a no-op.
+        if case .loading = phase { lastContext = nil }
         return cancelled
+    }
+
+    /// Cancel any in-flight resolution and forget the current result, so
+    /// the next load starts over even for the same context.
+    func reset() {
+        cancel()
+        lastContext = nil
+        phase = .empty
     }
 
     deinit {

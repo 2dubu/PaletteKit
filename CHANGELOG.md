@@ -2,43 +2,26 @@
 
 All notable changes to PaletteKit are documented here.
 
-## Unreleased
+## 2.3.0
 
 ### Added
-- Palette-only initialization for `PaletteGraphic` and `PaletteGraphicView`
-  without an explicit `swatches: nil` argument.
-- A default no-op `Quantizer.prepare()` for custom quantizers that need no setup.
+- Palette-only `PaletteGraphic` and `PaletteGraphicView` initializers, and a
+  default no-op `Quantizer.prepare()`.
 
 ### Fixed
-- Correct Display P3-to-OKLCH conversion to use the P3-to-sRGB matrix direction
-  while preserving out-of-gamut intermediate values. Clarify that OKLCH
-  quantization returns sRGB colors.
-- Prevent swatch roles from reusing the same RGB color when palette entries
-  have different population metadata. `PaletteColor` equality and hashing
-  continue to include population and proportion.
-- Honor `AsyncPaletteGraphicView.configuration.swatchStrategy`; the top-level
-  `swatchStrategy` property now accesses the same setting, so the latest
-  assignment through either property applies.
-- Correct custom transition documentation: timing comes from the animation;
-  the separate optional duration remains compatibility metadata.
-- Async palette cache keys preserve typed caller keys and stable image source identity.
-- Explicit reloads bypass cached palettes and replace them with newly extracted results.
-- Respect row padding when sampling and averaging public pixel buffers; reject
-  malformed layouts before reading bytes. The nonthrowing average API returns
-  an empty palette for invalid layouts.
-- Reject nonpositive downsample limits with an error instead of attempting an
-  invalid conversion or silently replacing the limit.
-- Cancelled async palette requests no longer report late failures and can be restarted.
-- UIKit async graphics show their placeholder while loading, after failure, or after
-  clearing the source, and preserve source changes made by completion callbacks.
-- Merge palette entries that resolve to the same RGB value, so each color
-  appears once with its combined population.
-- Return an image's own colors from OKLCH extraction when it has no more
-  distinct sampled colors than `colorCount`, converting Display P3 sources to
-  sRGB; they were previously rounded through quantized OKLCH coordinates, which
-  could also collapse close shades. Custom quantizers are unaffected.
-- Convert the average fallback of a Display P3 source to sRGB in OKLCH
-  extraction, matching quantized colors. Direct modes keep the raw average.
+- Correct Display P3-to-OKLCH conversion; OKLCH results, including the average
+  fallback, are consistently sRGB.
+- Return exact colors for images with no more distinct colors than `colorCount`,
+  and merge palette entries that share an RGB value.
+- Respect row padding in pixel buffers; reject malformed layouts and nonpositive
+  downsample limits.
+- Cancelled async palette requests no longer report late failures and can
+  restart; failed requests can be retried with the same source.
+- UIKit async graphics show their placeholder while loading, after failure, or
+  after clearing the source, and honor `configuration.swatchStrategy`.
+- Async palette cache keys preserve typed caller keys and source identity;
+  `reload()` replaces the cached result.
+- Swatch roles no longer reuse the same RGB color.
 
 ## 2.2.0
 

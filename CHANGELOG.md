@@ -23,6 +23,11 @@ All notable changes to PaletteKit are documented here.
   the separate optional duration remains compatibility metadata.
 - Async palette cache keys preserve typed caller keys and stable image source identity.
 - Explicit reloads bypass cached palettes and replace them with newly extracted results.
+- Respect row padding when sampling and averaging public pixel buffers; reject
+  malformed layouts before reading bytes. The nonthrowing average API returns
+  an empty palette for invalid layouts.
+- Reject nonpositive downsample limits with an error instead of attempting an
+  invalid conversion or silently replacing the limit.
 
 ## 2.2.0
 

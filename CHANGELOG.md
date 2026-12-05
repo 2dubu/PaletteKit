@@ -2,7 +2,7 @@
 
 All notable changes to PaletteKit are documented here.
 
-## Unreleased
+## 2.3.0
 
 ### Added
 - Palette-only `PaletteGraphic` and `PaletteGraphicView` initializers, and a

@@ -40,8 +40,10 @@ public enum FallbackStrategy: Sendable, Equatable {
 public enum Downsample: Sendable, Equatable {
     case disabled
     /// A positive pixel budget. Nonpositive values fail during loading.
+    /// Small budgets never reduce the longest edge below 64 pixels.
     case automatic(maxPixels: Int)
     /// A positive edge limit. Nonpositive values fail during loading.
+    /// Limits below 64 pixels are raised to 64.
     case maxEdge(Int)
 
     public static let `default` = Downsample.automatic(maxPixels: 1_000_000)

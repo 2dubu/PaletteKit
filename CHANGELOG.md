@@ -10,6 +10,12 @@ All notable changes to PaletteKit are documented here.
 - A default no-op `Quantizer.prepare()` for custom quantizers that need no setup.
 
 ### Fixed
+- Correct Display P3-to-OKLCH conversion to use the P3-to-sRGB matrix direction
+  while preserving out-of-gamut intermediate values. Clarify that OKLCH
+  quantization returns sRGB colors, and document the raw-channel average fallback.
+- Prevent swatch roles from reusing the same RGB color when palette entries
+  have different population metadata. `PaletteColor` equality and hashing
+  continue to include population and proportion.
 - Honor `AsyncPaletteGraphicView.configuration.swatchStrategy`; the top-level
   `swatchStrategy` property now accesses the same setting, so the latest
   assignment through either property applies.

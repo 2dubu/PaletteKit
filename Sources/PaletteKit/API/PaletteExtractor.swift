@@ -144,6 +144,31 @@ public struct PaletteExtractor: Sendable {
         let quantizer = resolveQuantizer(options: options, pixelCount: sampled.triplets.count)
         try await quantizer.prepare()
 
+        // An image with few distinct colors needs no quantization. Returning
+        // its colors here keeps them exact; the OKLCH path would round each
+        // one through 8-bit lightness, chroma, and hue first. A custom
+        // quantizer still receives every extraction.
+        if options.colorSpace == .oklch, !options.quantizer.isCustom {
+            let (exact, exactDuration) = try measure {
+                try MmcqEngine.shortCircuitUniqueColors(
+                    pixels: sampled.triplets,
+                    maxColors: options.colorCount
+                )
+            }
+            if let exact {
+                if collectTimings {
+                    timingsBuilder.set(quantize: exactDuration)
+                    timingsBuilder.set(quantizerUsed: quantizer.name)
+                }
+                let timings = collectTimings ? buildTimings(&timingsBuilder, clock: clock, totalStart: totalStart) : nil
+                return builder.build(
+                    quantized: buffer.colorSpace == .displayP3 ? exact.map(Self.convertingDisplayP3ToSRGB) : exact,
+                    colorSpaceUsed: outputColorSpace,
+                    timings: timings
+                )
+            }
+        }
+
         let pixelsForQuantization: [PixelTriplet]
         if options.colorSpace == .oklch {
             if let converted = prepared?.convertedPixels {
@@ -218,6 +243,11 @@ public struct PaletteExtractor: Sendable {
         return SwatchClassifier().classify(palette: palette)
     }
 
+    private static func convertingDisplayP3ToSRGB(_ entry: QuantizedColor) -> QuantizedColor {
+        let rgb = OKLCHConversion.displayP3ToSRGB(RGB(r: entry.color.r, g: entry.color.g, b: entry.color.b))
+        return QuantizedColor(color: PixelTriplet(r: rgb.r, g: rgb.g, b: rgb.b), population: entry.population)
+    }
+
     private func resolveQuantizer(options: ExtractionOptions, pixelCount: Int) -> any Quantizer {
         switch options.quantizer {
         case .auto:
@@ -265,5 +295,12 @@ public struct PaletteExtractor: Sendable {
     ) -> ExtractionTimings {
         builder.set(total: totalStart.duration(to: clock.now))
         return builder.build()
+    }
+}
+
+private extension QuantizerSelection {
+    var isCustom: Bool {
+        if case .custom = self { return true }
+        return false
     }
 }

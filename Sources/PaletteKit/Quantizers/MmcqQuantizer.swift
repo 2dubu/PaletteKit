@@ -120,7 +120,9 @@ enum MmcqEngine {
         }
     }
 
-    private static func shortCircuitUniqueColors(
+    /// Returns every distinct color with its population when there are no
+    /// more than `maxColors` of them, or `nil` when quantization is needed.
+    static func shortCircuitUniqueColors(
         pixels: [PixelTriplet],
         maxColors: Int
     ) throws -> [QuantizedColor]? {
@@ -134,7 +136,12 @@ enum MmcqEngine {
         try Task.checkCancellation()
         return counts
             .map { QuantizedColor(color: $0.key, population: $0.value) }
-            .sorted { $0.population > $1.population }
+            .sorted { lhs, rhs in
+                if lhs.population != rhs.population { return lhs.population > rhs.population }
+                // Dictionary order changes between launches, so equally
+                // common colors are ordered by value instead.
+                return (lhs.color.r, lhs.color.g, lhs.color.b) < (rhs.color.r, rhs.color.g, rhs.color.b)
+            }
     }
 
     private static func medianCut(histogram: [UInt32], box: VBox) -> (VBox, VBox)? {

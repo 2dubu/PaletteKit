@@ -59,6 +59,30 @@ struct PipelineContractTests {
         }
     }
 
+    @Test("OKLCH average fallback converts a Display P3 source to sRGB; other paths keep the raw average")
+    func fallbackConvertsDisplayP3() async throws {
+        // Saturation 0.75 is below the required 1, so every pixel is filtered.
+        // The sRGB value follows linear P3 -> XYZ D65 -> linear sRGB (CSS Color 4).
+        let displayP3 = RGB(r: 200, g: 100, b: 50)
+        func fallback(source: CFString, mode: ColorSpace) async throws -> RGB? {
+            let pixels: [UInt8] = (0..<4).flatMap { _ in [displayP3.r, displayP3.g, displayP3.b, 255] }
+            let provider = try #require(CGDataProvider(data: Data(pixels) as CFData))
+            let image = try #require(CGImage(
+                width: 4, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 16,
+                space: CGColorSpace(name: source)!,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+            ))
+            let options = ExtractionOptions(quality: .highest, colorSpace: mode, minSaturation: 1,
+                                            fallbackStrategy: .averageOnly, downsample: .disabled)
+            return try await PaletteExtractor().palette(from: .cgImage(image), options: options).dominant?.rgb
+        }
+
+        #expect(try await fallback(source: CGColorSpace.displayP3, mode: .oklch) == RGB(r: 215, g: 93, b: 31))
+        #expect(try await fallback(source: CGColorSpace.displayP3, mode: .displayP3) == displayP3)
+        #expect(try await fallback(source: CGColorSpace.sRGB, mode: .oklch) == displayP3)
+    }
+
     private func rgb(in buffer: PixelBuffer, x: Int, y: Int) -> RGB {
         let offset = y * buffer.bytesPerRow + x * 4
         return RGB(r: buffer.data[offset], g: buffer.data[offset + 1], b: buffer.data[offset + 2])

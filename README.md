@@ -231,7 +231,8 @@ without converting between RGB spaces; see the
 [color-space guide](PaletteKit.docc/ColorSpaces.md) for their contracts.
 
 If filtering removes every sampled pixel and the average fallback is used,
-it averages the rasterized source channels without converting them to sRGB.
+the `.oklch` option converts the average of a Display P3 source to sRGB as
+well. Direct modes return the raw average.
 
 ## CPU vs Metal: choose by goal, not by image size
 

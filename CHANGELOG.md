@@ -12,7 +12,7 @@ All notable changes to PaletteKit are documented here.
 ### Fixed
 - Correct Display P3-to-OKLCH conversion to use the P3-to-sRGB matrix direction
   while preserving out-of-gamut intermediate values. Clarify that OKLCH
-  quantization returns sRGB colors, and document the raw-channel average fallback.
+  quantization returns sRGB colors.
 - Prevent swatch roles from reusing the same RGB color when palette entries
   have different population metadata. `PaletteColor` equality and hashing
   continue to include population and proportion.
@@ -37,6 +37,8 @@ All notable changes to PaletteKit are documented here.
   distinct sampled colors than `colorCount`, converting Display P3 sources to
   sRGB; they were previously rounded through quantized OKLCH coordinates, which
   could also collapse close shades. Custom quantizers are unaffected.
+- Convert the average fallback of a Display P3 source to sRGB in OKLCH
+  extraction, matching quantized colors. Direct modes keep the raw average.
 
 ## 2.2.0
 

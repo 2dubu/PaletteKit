@@ -97,6 +97,9 @@ run_with_timeout() {
 find_physical_device() {
     local list status=0
     list="$(mktemp "${TMPDIR:-/tmp}/devicebench-devices.XXXXXX")" || return 1
+    # This runs in a command substitution, so an interrupt would otherwise
+    # end it before the file is removed.
+    trap 'rm -f "$list"; exit 130' INT TERM
     xcrun devicectl list devices --timeout 60 --json-output "$list" > /dev/null 2>&1 \
         && python3 "$helper" find-device "$list" "$udid" || status=$?
     rm -f "$list"

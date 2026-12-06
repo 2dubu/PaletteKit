@@ -14,6 +14,9 @@ All notable changes to PaletteKit are documented here.
 - `PaletteError.invalidOptions`. `Palette`, `SwatchMap`, and
   `ExtractionOptions` are `Hashable`.
 
+- `Examples/DeviceBench`, a command-line harness that measures extraction and
+  image mesh fitting on a connected iPhone.
+
 ### Changed
 - Palettes are clustered in OKLab by cutting where the squared error drops
   most, and each color is the mean of its pixels. Against 2.3.1, the color

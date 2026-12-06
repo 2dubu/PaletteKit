@@ -122,12 +122,6 @@ public struct SwatchClassifier: Sendable {
     }
 
     private static func makeSwatch(_ color: PaletteColor, role: SwatchRole) -> Swatch {
-        let textColor = color.textColor
-        return Swatch(
-            color: color,
-            role: role,
-            titleTextColor: textColor,
-            bodyTextColor: textColor
-        )
+        Swatch(color: color, role: role)
     }
 }

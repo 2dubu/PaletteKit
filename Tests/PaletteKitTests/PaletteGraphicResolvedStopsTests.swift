@@ -76,7 +76,7 @@ struct PaletteGraphicResolvedStopsTests {
     private func gray(_ value: UInt8) -> PaletteColor { PaletteColor(red: value, green: value, blue: value) }
 
     private func swatch(_ color: PaletteColor, _ role: SwatchRole) -> Swatch {
-        Swatch(color: color, role: role, titleTextColor: .white, bodyTextColor: .white)
+        Swatch(color: color, role: role)
     }
 }
 #endif

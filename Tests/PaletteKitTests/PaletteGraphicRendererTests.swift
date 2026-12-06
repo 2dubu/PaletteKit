@@ -120,7 +120,7 @@ struct PaletteGraphicRendererTests {
 
     private var fullSwatches: SwatchMap {
         let swatch = { (c: PaletteColor, role: SwatchRole) in
-            Swatch(color: c, role: role, titleTextColor: .white, bodyTextColor: .white)
+            Swatch(color: c, role: role)
         }
         return SwatchMap(
             vibrant:      swatch(PaletteColor(red: 200, green: 80, blue: 40), .vibrant),

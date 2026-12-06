@@ -115,11 +115,7 @@ struct ExtractionOptionsSheet: View {
                     Which engine groups pixels into the final colors.
 
                     • Auto / CPU — MMCQ on CPU. Default and recommended.
-                    • Metal — GPU compute shader. Only worth it for raw mode (downsample disabled) on ≥4MP input. Falls back to CPU if Metal is unavailable.
                     """)
-            }
-            if quantizerKind == .metal {
-                metalHint
             }
         }
     }
@@ -211,15 +207,6 @@ struct ExtractionOptionsSheet: View {
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    private var metalHint: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "info.circle")
-            Text("Metal helps with raw mode + ≥4MP input. At default settings the speedup is within measurement noise.")
-                .font(.caption2)
-        }
-        .foregroundStyle(.secondary)
     }
 
     private func resetToDefaults() {
@@ -321,7 +308,6 @@ enum ColorSpaceKind: String, Hashable, CaseIterable, Identifiable {
 enum QuantizerKind: String, Hashable, CaseIterable, Identifiable {
     case auto
     case cpu
-    case metal
 
     var id: String { rawValue }
 
@@ -329,7 +315,6 @@ enum QuantizerKind: String, Hashable, CaseIterable, Identifiable {
         switch self {
         case .auto: return "Auto (CPU)"
         case .cpu: return "CPU"
-        case .metal: return "Metal"
         }
     }
 
@@ -337,7 +322,6 @@ enum QuantizerKind: String, Hashable, CaseIterable, Identifiable {
         switch self {
         case .auto: return .auto
         case .cpu: return .cpu
-        case .metal: return .metal
         }
     }
 
@@ -345,7 +329,6 @@ enum QuantizerKind: String, Hashable, CaseIterable, Identifiable {
         switch selection {
         case .auto: self = .auto
         case .cpu: self = .cpu
-        case .metal: self = .metal
         case .custom: self = .auto
         }
     }
@@ -369,10 +352,4 @@ enum DownsampleKindUI: String, Hashable, CaseIterable, Identifiable {
 
 #Preview("Default") {
     ExtractionOptionsSheet(initialOptions: ExtractionOptions(collectTimings: true)) { _ in }
-}
-
-#Preview("Metal selected") {
-    ExtractionOptionsSheet(
-        initialOptions: ExtractionOptions(quantizer: .metal, collectTimings: true)
-    ) { _ in }
 }

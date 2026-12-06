@@ -182,10 +182,8 @@ print(insights.summary)   // one sentence, in the device language
   spaced to the eye, not in sRGB.
 - **Display P3 native.** iPhone photos keep their chroma instead of
   clipping to sRGB.
-- **CPU by default, Metal opt-in.** `MmcqQuantizer` (CPU, Accelerate) is the
-  default and what `.auto` selects. `MetalMmcqQuantizer` (GPU compute shader)
-  is opt-in for raw mode on ≥4MP inputs (~5-10% quantize speedup). Bring your
-  own via the `Quantizer` protocol.
+- **Pluggable quantizer.** `MmcqQuantizer` is the default; bring your own via
+  the `Quantizer` protocol.
 - **Automatic pre-downsampling** keeps memory bounded for 12-megapixel photos.
 - **Semantic swatches.** Six OKLCH roles (vibrant, muted, darkVibrant,
   darkMuted, lightVibrant, lightMuted) with accessible text-color
@@ -234,37 +232,21 @@ If filtering removes every sampled pixel and the average fallback is used,
 the `.oklch` option converts the average of a Display P3 source to sRGB as
 well. Direct modes return the raw average.
 
-## CPU vs Metal: choose by goal, not by image size
+## Accuracy vs speed
 
-Default (`.auto`) **always uses CPU MMCQ**. On-device measurements (iPhone 15
-Pro, 4096² photos) put CPU and Metal within ≤4ms after auto-downsample, so
-size-based routing added complexity without measurable wins. Metal helps in one
-narrow band — **raw mode + ≥4MP input**, ~5-10% off quantize; use `.metal` only
-with downsampling disabled.
-
-| You want… | `quantizer` | `downsample` | Notes |
-| --- | --- | --- | --- |
-| **A palette, no fuss** | `.auto` | default | The default. CPU + auto-downsample. |
-| **Maximum color accuracy** | `.cpu` | `.disabled` | Process every pixel. Slowest, most accurate. |
-| **Accuracy + speed on large inputs** | `.metal` | `.disabled` | ≥4MP only. ~5-10% quantize win vs CPU raw. |
-| **Ensure work runs on GPU** | `.metal` | default | Falls back to CPU if Metal is unavailable. |
+| You want… | `downsample` | Notes |
+| --- | --- | --- |
+| **A palette, no fuss** | default | The default. Auto-downsample to ~1M pixels. |
+| **Maximum color accuracy** | `.disabled` | Read the image at full resolution. Slowest. |
 
 ```swift
-// Default — CPU with auto-downsample to ~1M pixels:
+// Default — auto-downsample to ~1M pixels:
 try await extractor.palette(from: source)
 
-// Maximum accuracy — every pixel, CPU MMCQ:
+// Maximum accuracy — full resolution:
 try await extractor.palette(from: source,
-    options: ExtractionOptions(downsample: .disabled, quantizer: .cpu))
-
-// Large-input accuracy + Metal (≥4MP raw):
-try await extractor.palette(from: source,
-    options: ExtractionOptions(downsample: .disabled, quantizer: .metal))
+    options: ExtractionOptions(downsample: .disabled))
 ```
-
-Metal warms up on first `MetalContext` use (shader compile + pipeline build);
-later calls are steady-state. `DEBUG` builds log a hint if you select `.metal`
-on input too small for the speedup to land.
 
 ## Instrumentation
 
@@ -277,7 +259,7 @@ palette.timings?.decode          // Duration
 palette.timings?.sample          // Duration
 palette.timings?.quantize        // Duration
 palette.timings?.total           // Duration
-palette.timings?.quantizerUsed   // "MMCQ-CPU" or "MMCQ-Metal"
+palette.timings?.quantizerUsed   // "MMCQ-CPU"
 ```
 
 Traces are annotated via `os_signpost` (`com.paletteKit` / pointsOfInterest) —
@@ -334,7 +316,7 @@ development workflow, testing expectations, and pull request guidelines.
 Thanks to [color-thief](https://github.com/lokesh/color-thief) by Lokesh Dhakar
 (MIT) — the MMCQ algorithm family, OKLCH-first quantization, and the six-role
 swatch layout shaped PaletteKit's direction. PaletteKit reimagines those ideas
-for iOS with a Metal compute histogram, Display P3 preservation, Swift 6
+for iOS with Display P3 preservation, Swift 6
 concurrency, and CGImageSource-based decoding, while keeping the algorithmic
 core compatible so outputs can be cross-verified against the reference.
 

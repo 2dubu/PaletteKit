@@ -39,24 +39,6 @@ final class PaletteExtractorBenchmarks: XCTestCase {
         }
     }
 
-    #if canImport(Metal)
-    func testExtractionOnLargeImageWithMetal() throws {
-        let image = try Self.makeImage(width: 1024, height: 1024)
-        let extractor = PaletteExtractor()
-        measure(metrics: [XCTClockMetric(), XCTCPUMetric()]) {
-            let expectation = expectation(description: "palette")
-            Task {
-                _ = try await extractor.palette(
-                    from: .cgImage(image),
-                    options: ExtractionOptions(colorCount: 10, colorSpace: .sRGB, quantizer: .metal)
-                )
-                expectation.fulfill()
-            }
-            wait(for: [expectation], timeout: 30)
-        }
-    }
-    #endif
-
     // MARK: - Fixtures
 
     private static func makeImage(width: Int, height: Int) throws -> CGImage {

@@ -20,11 +20,10 @@ when calling palette(from:) without overrides.
         title: "Raw (no downsample)",
         description: """
 Disables auto-downsample so the full input pixel buffer is fed straight \
-to the quantizer. Reveals the true cost of the CPU vs Metal histogram \
-path at the actual pixel count — useful for validating the auto-gating \
-threshold or comparing quantizer engines on raw work.
+to the quantizer. Reveals the true cost of the histogram path at the \
+actual pixel count.
 """,
-        guidance: "Not a real-world UX scenario. Enable when comparing engines or stress-testing."
+        guidance: "Not a real-world UX scenario. Enable when stress-testing."
     )
 
     static let include8K = BenchInfo(
@@ -39,10 +38,8 @@ Each run holds ≈256 MB of raw pixel memory before downsampling.
     static let warmupRuns = BenchInfo(
         title: "Warmup runs",
         description: """
-Runs to discard before measurement begins. The first call to a Metal \
-quantizer compiles the shader and builds pipeline state — that one-time \
-cost would pollute steady-state numbers if measured. CPU has smaller \
-cold-cache effects on its first call too.
+Runs to discard before measurement begins. The first call has \
+cold-cache effects that would pollute steady-state numbers if measured.
 """,
         guidance: "1 is right for most cases. Set to 0 to include cold-start cost in samples."
     )

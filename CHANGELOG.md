@@ -2,6 +2,14 @@
 
 All notable changes to PaletteKit are documented here.
 
+## Unreleased
+
+### Removed
+- The Metal quantizer: `QuantizerSelection.metal`, `MetalMmcqQuantizer`, and
+  `PaletteError.metalUnavailable`. Measured on an iPhone 18 Pro and an iPhone
+  12 mini, it was slower than the CPU for the pixel counts the default options
+  produce, and its results were identical. Use `.auto` or `.cpu`.
+
 ## 2.3.1
 
 ### Fixed

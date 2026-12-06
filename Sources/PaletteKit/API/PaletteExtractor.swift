@@ -60,7 +60,7 @@ public struct PaletteExtractor: Sendable {
         options: ExtractionOptions
     ) async throws -> (palette: Palette, swatches: SwatchMap?) {
         switch options.quantizer {
-        case .custom, .metal:
+        case .custom:
             let palette = try await palette(from: source, options: options)
             let swatches = try? await swatches(from: source, options: options)
             return (palette, swatches)
@@ -268,32 +268,9 @@ public struct PaletteExtractor: Sendable {
             return MmcqQuantizer()
         case .cpu:
             return MmcqQuantizer()
-        case .metal:
-            return metalOrCPUFallback(pixelCount: pixelCount)
         case .custom(let quantizer):
             return quantizer
         }
-    }
-
-    private func metalOrCPUFallback(pixelCount: Int) -> any Quantizer {
-        #if canImport(Metal)
-        #if DEBUG
-        if pixelCount < 1_000_000 {
-            PaletteKitLog.extraction.notice(
-                """
-                [PaletteKit] quantizer: .metal selected with sampled pixel count = \(pixelCount). \
-                Metal yields a 5-10% quantize speedup only above ~1M sampled pixels. \
-                If you want maximum color accuracy on large inputs, also set Downsample.disabled. \
-                Otherwise .auto (CPU) is the right default.
-                """
-            )
-        }
-        #endif
-        return MetalMmcqQuantizer()
-        #else
-        PaletteKitLog.extraction.notice("Metal requested but unavailable on this platform — using CPU.")
-        return MmcqQuantizer()
-        #endif
     }
 
     private func validate(options: ExtractionOptions) throws {

@@ -75,36 +75,25 @@ If you're holding `Data` and have a choice, prefer `.data(_)`.
 
 ### Choosing accuracy vs speed
 
-There are three common goals; pick the row that matches yours.
+There are two common goals; pick the row that matches yours.
 
-| You want… | `quality` | `quantizer` | `downsample` | Notes |
-| --- | --- | --- | --- | --- |
-| **A palette with defaults** | default | `.auto` | default | Samples every tenth pixel; uses CPU. |
-| **Sample every source pixel** | `.highest` | `.cpu` | `.disabled` | Highest input detail and the most CPU work. |
-| **Compare Metal on a large input** | `.highest` | `.metal` | `.disabled` | Measure against CPU with `collectTimings`. |
+| You want… | `quality` | `downsample` | Notes |
+| --- | --- | --- | --- |
+| **A palette with defaults** | default | default | Samples every tenth pixel. |
+| **Sample every source pixel** | `.highest` | `.disabled` | Highest input detail and the most CPU work. |
 
 ```swift
-// Default — CPU MMCQ with up to about 1M raster pixels:
-ExtractionOptions()                                    // == .auto, default downsample
+// Default — MMCQ with up to about 1M raster pixels:
+ExtractionOptions()
 
-// Every source pixel, CPU MMCQ:
-ExtractionOptions(quality: .highest, downsample: .disabled, quantizer: .cpu)
-
-// The same full-sampling workload with a Metal histogram:
-ExtractionOptions(quality: .highest, downsample: .disabled, quantizer: .metal)
+// Every source pixel:
+ExtractionOptions(quality: .highest, downsample: .disabled)
 
 // Custom quantizer:
 ExtractionOptions(quantizer: .custom(MyQuantizer()))
 ```
 
-`.auto` always picks CPU regardless of image size. Use `collectTimings` to
-compare CPU and Metal with the images and options your application uses. See
-<doc:PerformanceTuning> for the measurement workflow.
-
-On targets where the Metal framework cannot be imported, an explicit `.metal`
-selection uses the CPU implementation. On Metal-capable targets, failure to
-create a device, command queue, shader library, or compute pipeline is surfaced
-as an error.
+See <doc:PerformanceTuning> for the measurement workflow.
 
 ### SwiftUI integration
 
@@ -154,7 +143,7 @@ let palette = try await extractor.palette(
 )
 palette.timings?.decode
 palette.timings?.quantize
-palette.timings?.quantizerUsed // "MMCQ-CPU" or "MMCQ-Metal"
+palette.timings?.quantizerUsed // "MMCQ-CPU"
 ```
 
 Setting `collectTimings: true` populates ``ExtractionTimings`` on the

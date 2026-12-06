@@ -23,10 +23,6 @@ let package = Package(
         .target(
             name: "PaletteKit",
             path: "Sources/PaletteKit",
-            exclude: [
-                "Metal/Histogram.metal",
-            ],
-            resources: [],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .enableUpcomingFeature("ExistentialAny"),

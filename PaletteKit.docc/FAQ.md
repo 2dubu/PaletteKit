@@ -1,8 +1,7 @@
 # PaletteKit FAQ
 
 Direct answers to common questions about dominant color extraction, SwiftUI,
-UIKit, Display P3, OKLCH, MMCQ, Metal, and PaletteKit's relationship to
-color-thief.
+UIKit, Display P3, OKLCH, MMCQ, and PaletteKit's relationship to color-thief.
 
 ## What is PaletteKit?
 
@@ -83,16 +82,16 @@ against its own WCAG target, font size, and presentation context.
 PaletteKit is a ground-up Swift implementation inspired by color-thief and its
 MMCQ algorithm family. It is not a drop-in port of the JavaScript API. It adds
 Apple-native ImageIO decoding, Swift concurrency, OKLCH-based quantization,
-semantic swatches, optional Metal histogram computation, and native UI result
-types. Exact palette parity is not guaranteed.
+semantic swatches, and native UI result types. Exact palette parity is not
+guaranteed.
 
-## Does PaletteKit use the GPU automatically?
+## Does PaletteKit use the GPU?
 
-No. ``QuantizerSelection/auto`` currently selects the CPU MMCQ backend. Choose
-`.metal` explicitly when testing a large, non-downsampled workload. Metal has
-startup costs, and device, shader, or pipeline creation failures on a
-Metal-capable target are reported as extraction errors. See
-<doc:PerformanceTuning> and measure with representative images.
+Not for extraction. Quantization runs on the CPU: on-device measurements showed
+that a Metal histogram helps only on recent devices and only above about two
+million sampled pixels, which the default options never produce, and that its
+one-time shader setup costs more than many whole extractions. See
+<doc:PerformanceTuning>.
 
 ## How does PaletteKit handle large photos?
 

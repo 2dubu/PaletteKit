@@ -52,12 +52,11 @@ public enum Downsample: Sendable, Equatable {
 public enum QuantizerSelection: Sendable {
     case auto
     case cpu
-    case metal
     case custom(any Quantizer)
 
     public static func == (lhs: QuantizerSelection, rhs: QuantizerSelection) -> Bool {
         switch (lhs, rhs) {
-        case (.auto, .auto), (.cpu, .cpu), (.metal, .metal):
+        case (.auto, .auto), (.cpu, .cpu):
             return true
         default:
             return false

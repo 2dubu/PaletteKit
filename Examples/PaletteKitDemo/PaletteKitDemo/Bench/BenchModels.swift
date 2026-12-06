@@ -6,7 +6,6 @@ struct BenchCase: Identifiable, Hashable {
     enum QuantizerKind: String, CaseIterable, Hashable {
         case auto
         case cpu
-        case metal
     }
 
     enum DownsampleKind: String, CaseIterable, Hashable {
@@ -33,7 +32,6 @@ struct BenchCase: Identifiable, Hashable {
         switch quantizer {
         case .auto: q = .auto
         case .cpu: q = .cpu
-        case .metal: q = .metal
         }
         return ExtractionOptions(
             colorCount: colorCount,

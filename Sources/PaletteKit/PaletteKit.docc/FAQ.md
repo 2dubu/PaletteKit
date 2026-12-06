@@ -1,116 +1,115 @@
-# PaletteKit FAQ
+# Frequently Asked Questions
 
-Direct answers to common questions about dominant color extraction, SwiftUI,
-UIKit, Display P3, OKLCH, MMCQ, and PaletteKit's relationship to color-thief.
-
-## What is PaletteKit?
-
-PaletteKit is a Swift 6 package for extracting dominant colors, ordered color
-palettes, and six semantic swatch roles from images on Apple platforms. Its
-extraction methods are async, while the extractor and result values are
-`Sendable`. Result types integrate with SwiftUI, UIKit, and Core Graphics.
+Answers to common questions about extracting colors, placeholders, color
+spaces, and platform support.
 
 ## Which platforms does PaletteKit support?
 
-The package declares iOS 17 and macOS 14 as its minimum platforms. SwiftUI
-integration is available where SwiftUI can be imported; the `UIColor`
-initializer and UIKit views are available on UIKit platforms.
+iOS 17 and macOS 14 and later. Color extraction and ``ImageMesh`` work on
+both. ``PaletteGraphic``, ``AnimatedPaletteGraphic``, the async views, and
+``PaletteCache`` need UIKit. ``PaletteMeshGraphic`` needs iOS 18.
+``ImageMeshPlaceholder`` draws with `MeshGradient` on iOS 18 and macOS 15, and
+with a bitmap that looks the same on earlier systems. The optional
+`PaletteKitInsights` product needs iOS 26 or macOS 26.
 
-## How do I extract the dominant color from an image in Swift?
-
-Pass an ``ImageSource/cgImage(_:)``, ``ImageSource/data(_:)``, or local
-``ImageSource/url(_:)`` value to
-``PaletteExtractor/dominantColor(from:options:)``:
+## How do I get the dominant color of an image?
 
 ```swift
-let color = try await PaletteExtractor().dominantColor(
-    from: .cgImage(cgImage)
-)
+let color = try await PaletteExtractor().dominantColor(from: .data(imageData))
 ```
 
-For `UIImage`, remote URL, palette, and semantic-swatch examples, see
-<doc:ImageColorExtraction>.
+See <doc:ImageColorExtraction> for `UIImage`, files, and photo pickers.
 
-## Does PaletteKit download remote images?
+## Why is the dominant color not the one I expected?
 
-No. ``ImageSource/url(_:)`` is for an image file that ImageIO can read. Fetch a
-remote HTTP image with `URLSession` or your networking layer, then pass the
-encoded bytes as ``ImageSource/data(_:)``.
+The dominant color is the largest group of similar colors, which is often a
+background. For the color that stands out, use a swatch:
 
-## Does PaletteKit accept UIImage or SwiftUI Image directly?
+```swift
+let swatches = try await PaletteExtractor().swatches(from: .data(imageData))
+let accent = swatches.color(for: .vibrant, fallback: .black)
+```
 
-`UIImage` and SwiftUI `Image` are not ``ImageSource`` cases. For a `UIImage`
-with a `CGImage` backing store, pass `image.cgImage` as `.cgImage`. For a
-SwiftUI `Image`, retain the original `CGImage`, `Data`, or file URL used to
-create the view and extract from that source.
+<doc:ChoosingAnExtractionResult> compares the two.
 
-## Does PaletteKit work with SwiftUI and UIKit?
+## Why are there fewer colors than I asked for?
 
-Yes. ``PaletteColor`` conforms to SwiftUI `ShapeStyle`, so it can be used with
-`fill`, `foregroundStyle`, and other styling APIs. UIKit code can construct a
-`UIColor` with `UIColor(paletteColor)`, and ``PaletteColor/cgColor`` works with
-Core Graphics and `CALayer`.
+``PaletteExtractor/Configuration/maximumColorCount`` is an upper bound. An
+image with fewer distinct colors returns fewer.
 
-PaletteKit also includes palette-driven SwiftUI and UIKit graphic views. Start
-with <doc:GettingStarted>, <doc:Card>, or <doc:AsyncLoading>.
+## Why is a swatch nil?
 
-## Does PaletteKit support Display P3 and OKLCH?
+Each role accepts a range of lightness and a minimum colorfulness. A role is
+`nil` when no color in the image is inside them. Read swatches through
+``SwatchMap/color(for:fallback:)`` and ``SwatchMap/textColor(for:fallback:)``,
+which take a fallback.
 
-PaletteKit detects Display P3 inputs and uses a P3-aware conversion when the
-default OKLCH quantization path is selected. Built-in SwiftUI and UIKit output
-adapters are sRGB-tagged, so P3-aware extraction should not be confused with
-end-to-end P3 rendering. See <doc:ColorSpaces> for the exact pipeline.
+## Why did white disappear from my palette?
 
-## What is the difference between a palette and semantic swatches?
+Near-white pixels are left out by default, because white backgrounds would
+otherwise dominate product photos and scans. Set
+``PaletteExtractor/Configuration/ignoresWhite`` to `false` to keep them. See
+<doc:Options>.
 
-A ``Palette`` is an ordered collection of representative colors, sorted by
-population. A ``SwatchMap`` classifies palette candidates into six optional UI
-roles: vibrant, muted, dark vibrant, dark muted, light vibrant, and light
-muted. Use a palette for raw color choices and swatches when your UI needs
-role-based accents or backgrounds.
+## Does PaletteKit download images?
 
-## Does PaletteKit provide readable text colors?
+No. ``ImageSource/url(_:)`` reads a file. Download a remote image with your
+networking code and pass the bytes as ``ImageSource/data(_:)``.
 
-Each ``PaletteColor`` exposes black-versus-white contrast ratios and a
-``PaletteColor/textColor`` recommendation. Each ``Swatch`` also includes
-`titleTextColor` and `bodyTextColor`. These are useful starting points, but
-your application should still validate the final foreground/background pair
-against its own WCAG target, font size, and presentation context.
+## Can I pass a UIImage or a SwiftUI Image?
 
-## How is PaletteKit related to color-thief?
+Pass a `UIImage`'s `cgImage` as ``ImageSource/cgImage(_:)``. A SwiftUI `Image`
+does not expose its pixels; keep the data, file, or `CGImage` it was made
+from.
 
-PaletteKit is a ground-up Swift implementation inspired by color-thief and its
-MMCQ algorithm family. It is not a drop-in port of the JavaScript API. It adds
-Apple-native ImageIO decoding, Swift concurrency, OKLCH-based quantization,
-semantic swatches, and native UI result types. Exact palette parity is not
-guaranteed.
+## Is it safe to call from any thread?
+
+Yes. ``PaletteExtractor`` holds no state and is `Sendable`, and so are its
+results. Its methods are `async`, run away from the main actor, and stop when
+the calling task is cancelled.
+
+## Is the result the same every time?
+
+Yes. The same image and configuration give the same palette on every run.
+Results can differ slightly between OS versions, because the system decodes
+and scales the image.
+
+## Are Display P3 images supported?
+
+A wide-gamut image is read in Display P3, so its saturated colors are measured
+correctly. Results are returned in sRGB, and a color outside sRGB keeps its
+hue and lightness and loses chroma. See <doc:ColorSpaces>.
+
+## Does PaletteKit give me readable text colors?
+
+``PaletteColor/textColor`` and ``Swatch/textColor`` return black or white,
+whichever contrasts more with the color. The one returned always has a
+contrast ratio of at least 4.5, the WCAG minimum for body text, because the
+ratios against black and against white multiply to 21. It does not always
+reach 7, the enhanced level; ``PaletteColor/contrast`` gives both ratios.
+
+## How does an image mesh compare with BlurHash and ThumbHash?
+
+All three describe an image in 20 to 30 bytes. BlurHash and ThumbHash decode
+into a small bitmap that the app scales up. An ``ImageMesh`` is drawn by the
+system's mesh gradient at any size, with no bitmap to decode, and its colors
+are fitted to the image by least squares. At 21 bytes it is level with
+ThumbHash and closer to the image than BlurHash, and at 27 bytes it is closer
+than both; <doc:ImageMeshPlaceholders> has the numbers.
 
 ## Does PaletteKit use the GPU?
 
-Not for extraction. Quantization runs on the CPU: on-device measurements showed
-that a Metal histogram helps only on recent devices and only above about two
-million sampled pixels, which the default options never produce, and that its
-one-time shader setup costs more than many whole extractions. See
-<doc:PerformanceTuning>.
+Not for extraction; see <doc:PerformanceTuning> for the measurements behind
+that. ``AnimatedPaletteGraphic`` draws with Metal.
 
-## How does PaletteKit handle large photos?
+## How is PaletteKit related to color-thief and Android's Palette?
 
-The default downsampling policy targets up to about one million raster pixels
-for `Data` and URL inputs, then the default quality setting samples every tenth
-pixel. Thumbnail decoding can fall back to a full decode, and a `CGImage` is
-already decoded when passed to PaletteKit. You can tune both settings through
-``ExtractionOptions``. See <doc:Options> before disabling downsampling.
+PaletteKit started as a Swift take on
+[color-thief](https://github.com/lokesh/color-thief), and its swatch roles
+come from Android's Palette library. Since version 3 it groups colors with a
+different method, described in <doc:AlgorithmDeepDive>, so its palettes are
+not meant to match either library's.
 
-## Is PaletteExtractor thread-safe?
+## How do I move from version 2?
 
-``PaletteExtractor`` is a stateless `Sendable` value type. You can construct
-one per call site or share it across actors. Its public methods are
-`async throws` and check for cooperative task cancellation between extraction
-stages.
-
-## Why can a semantic swatch be nil?
-
-Each semantic role has lightness and chroma constraints. A role is `nil` when
-the extracted palette has no unused candidate within that role's range. Keep a
-fallback ``PaletteColor`` in UI code or use the convenience lookup methods on
-``SwatchMap``.
+See <doc:MigratingToPaletteKit3>.

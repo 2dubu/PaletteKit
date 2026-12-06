@@ -1,144 +1,134 @@
 # Getting Started
 
-Extract dominant colors, palettes, and semantic swatches with just a few
-async calls.
+Extract a palette from an image and use its colors in SwiftUI or UIKit.
 
 ## Overview
 
-`PaletteExtractor` is the entry point. It is `Sendable`, stateless, and
-cheap to construct, so you can create one per call site or share one as
-needed.
-
-### Extract the dominant color
+Add PaletteKit to your package or project with Swift Package Manager:
 
 ```swift
-import PaletteKit
-import CoreGraphics
-
-let extractor = PaletteExtractor()
-
-func extractDominant(cgImage: CGImage) async throws -> PaletteColor? {
-    try await extractor.dominantColor(from: .cgImage(cgImage))
-}
+dependencies: [
+    .package(url: "https://github.com/2dubu/PaletteKit", from: "3.0.0"),
+]
 ```
 
-`dominantColor(from:)` runs palette extraction with the supplied options and
-returns the most populous color. The default `colorCount` is 10; values below
-the valid palette range are normalized to 5 for this convenience method. The
-`PaletteColor` value carries `hex`, `hsl`, `oklch`, `contrast`, and `textColor`
-without any extra calls.
+Every extraction starts with a ``PaletteExtractor`` and an ``ImageSource``.
+The extractor holds no state, so create one wherever you need it.
 
 ### Extract a palette
 
 ```swift
-let palette = try await extractor.palette(
-    from: .url(imageURL),
-    options: ExtractionOptions(colorCount: 8)
-)
+import PaletteKit
 
-for entry in palette {
-    print(entry.hex, entry.proportion)
+let extractor = PaletteExtractor()
+let palette = try await extractor.palette(from: .url(imageURL))
+
+for color in palette {
+    print(color.hex, color.proportion)
 }
 ```
 
-`palette` is a `Collection<PaletteColor>` sorted by population. Its
-`colorSpaceUsed` records the color space detected or selected by the extraction
-pipeline; individual `PaletteColor` values do not embed a color profile. See
-<doc:ColorSpaces> for details.
+A ``Palette`` is a collection of ``PaletteColor`` values ordered from the most
+common color to the least. By default it holds up to 10 colors. Each color
+carries its share of the image and conversions you would otherwise write
+yourself: ``PaletteColor/hex``, ``PaletteColor/hsl``, ``PaletteColor/oklch``,
+``PaletteColor/contrast``, and ``PaletteColor/textColor``.
 
-### Get semantic swatches
+To ask for a different number of colors, pass a
+``PaletteExtractor/Configuration``:
 
 ```swift
-let swatches = try await extractor.swatches(from: .data(imageData))
+var configuration = PaletteExtractor.Configuration()
+configuration.maximumColorCount = 5
+
+let palette = try await extractor.palette(from: .url(imageURL), configuration: configuration)
+```
+
+### Extract the dominant color
+
+```swift
+let color = try await extractor.dominantColor(from: .data(imageData))
+```
+
+The dominant color is the first color of the palette, so it is the same value
+as ``Palette/dominant`` for the same configuration.
+
+### Extract swatches
+
+Swatches answer a different question: not which colors are most common, but
+which color suits a role in your interface.
+
+```swift
+let swatches = try await extractor.swatches(from: .cgImage(image))
+
 if let vibrant = swatches.vibrant {
-    view.backgroundColor = UIColor(vibrant.color)
-    label.textColor = UIColor(vibrant.titleTextColor)
+    print(vibrant.color.hex, vibrant.textColor.hex)
 }
 ```
 
-Each `Swatch` also exposes `titleTextColor` and `bodyTextColor` as recommended
-black or white foreground colors. Validate the final combination against your
-application's accessibility target.
+A ``SwatchMap`` has up to six swatches: vibrant, muted, dark vibrant, dark
+muted, light vibrant, and light muted. A role is `nil` when the image has no
+color that fits it, so a gray photo has no vibrant swatch. The lookups below
+take a fallback for that case.
 
-## Using the result
+### Extract both at once
 
-`PaletteColor` and ``Swatch`` values are framework-neutral. Pick the path that matches your UI layer.
-
-### SwiftUI
-
-`PaletteColor` conforms to `ShapeStyle` (iOS 17+), so it slots directly into `.fill`, `.foregroundStyle`, `.background`, `.tint`, and `.border`:
+When you need a palette and swatches, ask for them together. The image is
+decoded and read once:
 
 ```swift
-let palette = try await extractor.palette(
-    from: .data(imageData),
-    options: ExtractionOptions(colorCount: 16)
-)
-let swatches = SwatchClassifier().classify(palette: palette)
+let (palette, swatches) = try await extractor.paletteAndSwatches(from: .url(imageURL))
+```
 
+## Use the colors in SwiftUI
+
+``PaletteColor`` conforms to `ShapeStyle`, so it goes wherever a color does:
+
+```swift
 VStack {
     Rectangle()
         .fill(palette.dominant ?? .black)
         .frame(height: 80)
 
-    if let vibrant = swatches.vibrant {
-        Text("Vibrant")
-            .foregroundStyle(vibrant.titleTextColor)
-            .padding()
-            .background(vibrant.color)
-    }
+    Text("Now Playing")
+        .foregroundStyle(swatches.textColor(for: .vibrant, fallback: .white))
+        .padding()
+        .background(swatches.color(for: .vibrant, fallback: .black))
 }
 ```
 
-Internally `resolve(in:)` produces a `Color.Resolved` tagged sRGB.
+## Use the colors in UIKit
 
-### UIKit
-
-For UIKit, use the `UIColor(_:)` convenience initializer:
+Create a `UIColor` from a ``PaletteColor``, or read ``PaletteColor/cgColor``
+for a layer:
 
 ```swift
-let palette = try await extractor.palette(
-    from: .data(imageData),
-    options: ExtractionOptions(colorCount: 16)
-)
-let swatches = SwatchClassifier().classify(palette: palette)
-
-if let vibrant = swatches.vibrant {
-    view.backgroundColor = UIColor(vibrant.color)
-    label.textColor = UIColor(vibrant.titleTextColor)
-}
-
-// For Core Graphics drawing (CALayer, CGContext) — direct, no UIColor hop:
+view.backgroundColor = UIColor(swatches.color(for: .vibrant, fallback: .black))
+label.textColor = UIColor(swatches.textColor(for: .vibrant, fallback: .white))
 layer.backgroundColor = palette.dominant?.cgColor
 ```
 
-### Convenience lookups
+## Handle errors and cancellation
 
-For the common `<role>?.color/textColor ?? fallback` pattern, `SwatchMap`
-exposes three helpers:
-
-```swift
-let titleColor = swatches.titleTextColor(for: .vibrant, fallback: .black)
-let bodyColor  = swatches.bodyTextColor(for: .muted,   fallback: .black)
-let accent     = swatches.color(for: .lightVibrant,    fallback: palette.dominant ?? .black)
-```
-
-The same calls work on `SwatchMap?` (e.g. `PaletteGraphic.swatches`), so
-optional callsites do not need an extra unwrap:
+The extraction methods throw ``PaletteError`` when the image cannot be decoded,
+has no pixels, or has no visible pixel at all, and when a configuration value
+is out of range. They throw `CancellationError` when the calling task is
+cancelled.
 
 ```swift
-// SwatchMap? — no extra `?` required
-let textColor = swatches.titleTextColor(for: .vibrant, fallback: .black)
+do {
+    let palette = try await extractor.palette(from: .data(data))
+    show(palette)
+} catch let error as PaletteError {
+    print(error)
+} catch {
+    // Cancelled.
+}
 ```
-
-The existing `if let vibrant = swatches.vibrant { … }` pattern continues
-to work; pick whichever reads better at the callsite.
 
 ## Next steps
 
-- See <doc:ImageColorExtraction> for `UIImage`, `CGImage`, local file, and
-  remote image examples.
-- See <doc:ColorSpaces> for Display P3 input handling, OKLCH quantization, and
-  the sRGB output boundary.
-- See <doc:Options> for fine-grained control over quality, color count,
-  filters, and backend selection.
-- See <doc:PerformanceTuning> for decoding costs and measurement tips.
+- <doc:ChoosingAnExtractionResult> compares the three results.
+- <doc:Options> describes every configuration value.
+- <doc:ImageMeshPlaceholders> shows how to make a placeholder for an image.
+- <doc:Card> and <doc:AsyncLoading> cover the palette graphics.

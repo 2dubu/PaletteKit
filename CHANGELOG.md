@@ -77,6 +77,9 @@ All notable changes to PaletteKit are documented here.
   removes its placeholder once the graphic is shown.
 - `PaletteGraphic` without grain skips its Core Image pass, and render sizes
   that are not finite or exceed 16,384 pixels return `nil` instead of trapping.
+- The DocC articles are part of the `PaletteKit` target, so they are built
+  with the documentation. They are rewritten for 3.0.0, with new guides for
+  `ImageMesh` and for migrating from version 2.
 
 ### Removed
 - `ExtractionOptions.quality`, `colorSpace`, `autoOrient`, `quantizer`, and

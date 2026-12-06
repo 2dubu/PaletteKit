@@ -1,35 +1,30 @@
-# Loading palettes asynchronously
+# Loading Palette Graphics from an Image
 
-Use ``AsyncPaletteGraphic`` (SwiftUI) and ``AsyncPaletteGraphicView`` (UIKit)
-to render palette-driven graphics directly from an image source — the
-view extracts the palette internally and shows a placeholder while
-loading.
+Let a view extract the palette, cache it, and show a placeholder until the
+graphic is ready.
 
 ## Overview
 
-The synchronous v1.4 ``PaletteGraphic`` requires the caller to extract a
-``Palette`` first:
-
-```swift
-let palette = try await PaletteExtractor().palette(from: .url(url))
-PaletteGraphic(palette: palette, swatches: nil, configuration: .init())
-```
-
-The async wrappers fold the extraction, lifecycle, and placeholder
-handling into a single view:
+``PaletteGraphic`` draws from a palette you already have. When you start from
+an image, ``AsyncPaletteGraphic`` in SwiftUI and ``AsyncPaletteGraphicView``
+in UIKit do the extraction for you:
 
 ```swift
 AsyncPaletteGraphic(image: .url(url)) {
-    Color.gray.opacity(0.1)  // placeholder during loading and on failure
+    Color.gray.opacity(0.1)   // shown while loading and on failure
 }
 .frame(width: 320, height: 320)
 .clipShape(RoundedRectangle(cornerRadius: 24))
 ```
 
-## Phase-based usage
+The view extracts away from the main actor, cancels the extraction when the
+view goes away or its image changes, and keeps the result in a cache.
 
-For telemetry, secondary UI composition, or custom error rendering, use
-the phase-based init that mirrors `AsyncImage`:
+## Draw each phase yourself
+
+Like `AsyncImage`, the view has a form that hands you each
+``AsyncPaletteGraphicPhase``, for your own loading and error states or for
+views that use the palette beside the graphic:
 
 ```swift
 AsyncPaletteGraphic(image: .url(url)) { phase in
@@ -37,98 +32,89 @@ AsyncPaletteGraphic(image: .url(url)) { phase in
     case .empty, .loading:
         ProgressView()
     case .success(let palette, let swatches, _):
-        HStack {
-            PaletteGraphic(palette: palette, swatches: swatches, configuration: .init())
-                .frame(width: 200, height: 200)
-            VStack(alignment: .leading) {
-                ForEach(palette.colors.prefix(5), id: \.hex) { color in
-                    Circle().fill(Color(color)).frame(width: 16, height: 16)
-                }
-            }
+        VStack {
+            PaletteGraphic(palette: palette, swatches: swatches)
+            Text("Now Playing")
+                .foregroundStyle(swatches.textColor(for: .darkMuted, fallback: .white))
         }
     case .failure(let error):
-        Text(error.localizedDescription).foregroundStyle(.red)
+        Text(String(describing: error))
     }
 }
 ```
 
-The phase init takes no `onFailure` callback — observe `.failure(_)`
-directly in the closure.
+The third value of `.success` tells you whether the result came from the
+cache.
+
+## Use it in UIKit
+
+```swift
+let graphicView = AsyncPaletteGraphicView(frame: .zero)
+graphicView.placeholderView = placeholder
+graphicView.onSuccess = { palette, swatches in
+    titleLabel.textColor = UIColor(swatches.textColor(for: .vibrant, fallback: .white))
+}
+graphicView.imageSource = .url(url)
+```
+
+Assign ``AsyncPaletteGraphicView/imageSource`` last. A cached result resolves
+while the source is being set, so a callback assigned afterward misses it.
+
+In a reusable cell, call ``AsyncPaletteGraphicView/cancel()`` from
+`prepareForReuse()` and set the image source to `nil`.
 
 ## Caching
 
-By default the views use ``PaletteCache/shared`` — a process-wide
-``PaletteCache`` with `countLimit = 100`. URL-sourced extractions are
-cached automatically; pass an explicit `cacheKey` to enable caching for
-`.data(_:)` or `.cgImage(_:)` sources.
+Both views use ``PaletteCache/shared`` unless you pass another cache or `nil`.
+A result is reused when the image source, the extraction configuration, and
+the cache key all match:
+
+- A ``ImageSource/url(_:)`` source is cached by its URL.
+- A ``ImageSource/data(_:)`` or ``ImageSource/cgImage(_:)`` source is cached
+  only when you pass a `cacheKey`, such as the identifier of the item the
+  image belongs to. Data matches by its bytes; a `CGImage` matches only the
+  same instance while it is alive.
 
 ```swift
-AsyncPaletteGraphic(
-    image: .data(data),
-    cache: .shared,
-    cacheKey: AnyHashable(itemId)
-) { Color.clear }
+AsyncPaletteGraphic(image: .data(data), cacheKey: AnyHashable(item.id))
 ```
 
-A cached result is reused only when the source, the extraction options, and
-the `cacheKey` all match. The key supplements the source; it does not replace
-it. Sources match as follows:
+A cached result appears in the view's first frame, without a placeholder and
+without animation.
 
-- `.url(_:)` matches by its absolute URL string.
-- `.data(_:)` matches by its encoded bytes, so equal data matches even when it
-  arrives in a new `Data` value.
-- `.cgImage(_:)` matches only the same `CGImage` instance while it is alive.
-  A newly decoded image is extracted again, even with the same `cacheKey`.
-
-``AsyncPaletteGraphicView/reload()`` skips the cached result and replaces it
-once the new extraction succeeds. If that extraction fails, the previous entry
-is kept.
-
-To bypass caching entirely, pass `cache: nil`. To clear, call
-``PaletteCache/clear()``.
+``AsyncPaletteGraphicView/reload()`` extracts again and replaces the cached
+result when the new extraction succeeds. ``PaletteCache/removeAll()`` empties a
+cache. The cache also empties itself under memory pressure.
 
 ## Transitions
 
-Successful resolutions cross-fade by default (``AsyncPaletteGraphicTransition/normal``,
-0.20s). Override per subtree with the SwiftUI modifier:
+A newly extracted graphic cross-fades from the placeholder in 0.2 seconds.
+Change the transition for a subtree in SwiftUI:
 
 ```swift
-NavigationStack { cardListView }
+List { rows }
     .asyncPaletteGraphicTransition(.slow)
 ```
 
-In UIKit, set ``AsyncPaletteGraphicView/transition`` directly:
+Pass `nil` to turn it off. In UIKit, set
+``AsyncPaletteGraphicView/transition``.
+
+## Failures
+
+The placeholder stays when an extraction fails. To hear about it, pass
+`onFailure` to the simple form, read the `.failure` phase in the phase form,
+or set ``AsyncPaletteGraphicView/onFailure``. Cancellation is not reported as
+a failure.
 
 ```swift
-asyncView.transition = .extraSlow
-```
-
-Cache hits skip the transition (sync resolution → no animation).
-
-## Error handling
-
-Errors are surfaced via the optional `onFailure` callback. The placeholder
-remains visible.
-
-```swift
-AsyncPaletteGraphic(image: .url(url), onFailure: { Logger.shared.error($0) }) {
+AsyncPaletteGraphic(image: .url(url), onFailure: { error in
+    logger.error("Palette extraction failed: \(error)")
+}) {
     Color.gray.opacity(0.1)
 }
 ```
 
-For UIKit, set ``AsyncPaletteGraphicView/onFailure`` directly.
+## Configure the extraction
 
-## Topics
-
-### Async views
-- ``AsyncPaletteGraphic``
-- ``AsyncPaletteGraphicView``
-
-### Phase observation
-- ``AsyncPaletteGraphicPhase``
-
-### Cache
-- ``PaletteCache``
-
-### Transitions
-- ``AsyncPaletteGraphicTransition``
+Both views take a ``PaletteExtractor/Configuration`` as
+`extractionConfiguration`. See <doc:Options>.

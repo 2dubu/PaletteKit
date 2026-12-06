@@ -1,110 +1,112 @@
 # ``PaletteKit``
 
-Swift image color extraction for dominant colors, ordered palettes, and
-semantic swatches, with MMCQ, OKLCH, and Display P3-aware input handling.
+Extract color palettes from images, and show a gradient placeholder of a few
+dozen bytes while an image loads.
 
 ## Overview
 
-PaletteKit is a Swift 6 image color extraction library for iOS and macOS. It
-returns dominant colors, ranked palettes, and semantic swatches, with native
-result adapters for SwiftUI, UIKit, and Core Graphics. PaletteKit is an
-independent Swift implementation inspired by
-[color-thief v3](https://github.com/lokesh/color-thief). It uses Apple-native
-facilities, including `CGImageSource` thumbnail decoding, EXIF-aware
-orientation, Display P3-aware conversion, and OKLCH perceptual quantization.
-
-- **Async-only, Sendable API.** Every extraction entry point is `async throws`.
-  `PaletteExtractor` is a value type so you can use one per call site or
-  share it freely across actors.
-- **Rich `PaletteColor`.** Returns more than just RGB — hex, HSL, OKLCH,
-  WCAG contrast, text color recommendations, population, proportion.
-- **Strategy-pattern quantizers.** MMCQ by default, or bring your own
-  `Quantizer`.
-- **Display P3-aware extraction.** The default path detects P3 sources and
-  uses a P3-to-OKLCH conversion before quantization. Built-in UI adapters emit
-  sRGB; see <doc:ColorSpaces> for the exact boundary.
-
-## Getting Started
+PaletteKit reads an image and tells you which colors it is made of.
+``PaletteExtractor`` returns the most common color, a palette ordered by how
+much of the image each color covers, or a color for each of six roles such as
+vibrant and dark muted. The colors are grouped in OKLab, a color space in which
+equal distances look about equally different, so a palette holds the colors a
+person would name rather than the ones that happen to be far apart in RGB.
 
 ```swift
 import PaletteKit
 
 let extractor = PaletteExtractor()
-let color = try await extractor.dominantColor(from: .cgImage(image))
-print(color?.hex ?? "no dominant color")
+let (palette, swatches) = try await extractor.paletteAndSwatches(from: .url(fileURL))
 
-let palette = try await extractor.palette(from: .url(fileURL))
-palette.forEach { print($0.hex, $0.proportion) }
-
-let swatches = try await extractor.swatches(from: .data(data))
-swatches.vibrant?.color.hex
+for color in palette {
+    print(color.hex, color.proportion)
+}
+let accent = swatches.color(for: .vibrant, fallback: palette.dominant ?? .black)
 ```
 
-## Acknowledgements
+``ImageMesh`` fits a small mesh gradient to an image. It travels as 21 to 27
+bytes and ``ImageMeshPlaceholder`` draws it while the image loads:
 
-Thanks to [color-thief](https://github.com/lokesh/color-thief) by
-Lokesh Dhakar (MIT) for charting the way — the MMCQ algorithm family,
-OKLCH-first quantization, and the six-role swatch layout shaped
-PaletteKit's direction. PaletteKit reimagines those ideas for Apple platforms
-with Display P3-aware input conversion, Swift 6
-concurrency, and CGImageSource-based decoding. PaletteKit is an independent
-Swift implementation rather than an API-compatible wrapper, so exact palette
-parity is not guaranteed.
+```swift
+let mesh = try await ImageMesh(fitting: .url(fileURL))
+let bytes = mesh.data   // 27 bytes
+```
+
+PaletteKit also draws graphics from a palette: a gradient with film grain
+(``PaletteGraphic``), a mesh gradient (``PaletteMeshGraphic``), and a slowly
+moving gradient (``AnimatedPaletteGraphic``).
+
+Extraction and ``ImageMesh`` run on iOS 17 and macOS 14 and later. The graphic
+views need UIKit.
 
 ## Topics
 
-### Start here
+### Essentials
+
 - <doc:GettingStarted>
 - <doc:ChoosingAnExtractionResult>
-- <doc:ImageColorExtraction>
+- <doc:MigratingToPaletteKit3>
 
 ### Extracting colors
-- ``PaletteExtractor``
-- ``ExtractionOptions``
-- ``ImageSource``
 
-### Working with color
-- <doc:ColorSpaces>
+- <doc:ImageColorExtraction>
+- <doc:Options>
+- ``PaletteExtractor``
+- ``ImageSource``
+- ``FallbackStrategy``
+- ``PaletteError``
+
+### Colors and palettes
+
+- ``Palette``
+- ``PaletteColor``
 - ``RGB``
 - ``HSL``
 - ``OKLCH``
-- ``OKLCHConversion``
 
-### Result types
-- ``PaletteColor``
-- ``Palette``
-- ``Swatch``
+### Swatches
+
 - ``SwatchMap``
+- ``Swatch``
 - ``SwatchRole``
 - ``SwatchClassifier``
 
-### Rendering palettes
+### Image placeholders
+
+- <doc:ImageMeshPlaceholders>
+- ``ImageMesh``
+- ``ImageMeshPlaceholder``
+
+### Palette graphics
+
 - <doc:Card>
 - ``PaletteGraphic``
 - ``PaletteGraphicView``
 - ``PaletteMeshGraphic``
 - ``AnimatedPaletteGraphic``
+- ``AnimatedPaletteGraphicView``
+- ``ColorCount``
+- ``SwatchStrategy``
+- ``GradientDirection``
+- ``GrainStyle``
+- ``FlowSpeed``
 
-### Async loading
+### Loading graphics from an image
+
 - <doc:AsyncLoading>
 - ``AsyncPaletteGraphic``
 - ``AsyncPaletteGraphicView``
-- ``PaletteCache``
+- ``AsyncPaletteGraphicPhase``
 - ``AsyncPaletteGraphicTransition``
+- ``PaletteCache``
 
-### Tuning performance
-- <doc:Options>
-- <doc:PerformanceTuning>
+### How it works
 
-### Understanding PaletteKit
-- <doc:FAQ>
 - <doc:AlgorithmDeepDive>
+- <doc:ColorSpaces>
+- <doc:PerformanceTuning>
+- <doc:FAQ>
 
-### Custom backends
-- ``Quantizer``
-- ``MmcqQuantizer``
-- ``QuantizerSelection``
+### Version
 
-### Errors & diagnostics
-- ``PaletteError``
-- ``ExtractionTimings``
+- ``paletteKitVersion``

@@ -1,87 +1,91 @@
 # Choosing an Extraction Result
 
-PaletteKit can return one dominant color, a ranked palette, or a set of
-semantic swatches. Choose the smallest result that represents the UI decision
-you need to make.
+Decide between a dominant color, a palette, and swatches.
 
-## Compare the results
+## Overview
 
-| Result | Use it for | API |
+``PaletteExtractor`` answers three questions about an image. They share one
+analysis, so the choice is about what your interface needs, not about cost.
+
+| You need | Call | Returns |
 | --- | --- | --- |
-| Dominant color | One representative accent, placeholder, or background color | ``PaletteExtractor/dominantColor(from:options:)`` |
-| Ranked palette | Several representative colors with population data | ``PaletteExtractor/palette(from:options:)`` |
-| Semantic swatches | Optional vibrant, muted, dark, and light UI roles | ``PaletteExtractor/swatches(from:options:)`` |
+| One color that stands for the image | ``PaletteExtractor/dominantColor(from:configuration:)`` | ``PaletteColor`` |
+| The image's colors, most common first | ``PaletteExtractor/palette(from:configuration:)`` | ``Palette`` |
+| A color for a role, such as an accent or a dark background | ``PaletteExtractor/swatches(from:configuration:)`` | ``SwatchMap`` |
+| A palette and swatches together | ``PaletteExtractor/paletteAndSwatches(from:configuration:)`` | Both, from one read of the image |
 
-All three APIs use the same image sources and ``ExtractionOptions``. They are
-`async throws` and return `Sendable` values.
+## The dominant color
 
-## Extracting one dominant color
-
-Use a dominant color when the interface needs one representative value:
+Use the dominant color for a single background, a tint, or a placeholder
+behind an image.
 
 ```swift
-let dominant = try await PaletteExtractor().dominantColor(
-    from: .data(imageData)
-)
+let color = try await PaletteExtractor().dominantColor(from: .data(imageData))
 ```
 
-The result is optional because a palette can be empty, including when a custom
-quantizer returns no colors. The method runs palette extraction with the
-supplied options and returns the most populous ``PaletteColor``.
+It is the largest group of similar colors in the image, which is not always the
+color a person would call the subject. A portrait against a wall returns the
+wall. When you want the color that stands out, read the vibrant swatch
+instead.
 
-## Building a ranked palette
+The result depends on ``PaletteExtractor/Configuration/maximumColorCount``,
+because a larger count divides broad areas into more groups before the largest
+is picked. Keep the count the same wherever you compare dominant colors.
 
-Use a ``Palette`` when the interface needs several colors or population data:
+## A palette
+
+Use a palette when you show several colors, or when you need to know how much
+of the image a color covers.
 
 ```swift
-let palette = try await PaletteExtractor().palette(
-    from: .data(imageData),
-    options: ExtractionOptions(colorCount: 8)
-)
+var configuration = PaletteExtractor.Configuration()
+configuration.maximumColorCount = 8
+
+let palette = try await PaletteExtractor().palette(from: .data(imageData), configuration: configuration)
 
 for color in palette {
     print(color.hex, color.population, color.proportion)
 }
 ```
 
-Palette colors are sorted by population. ``Palette/dominant`` returns the
-first color without running another extraction.
+Colors are ordered by ``PaletteColor/population``. An image with fewer distinct
+colors than you asked for returns exactly its colors: a flat image of two
+colors returns those two.
 
-## Creating semantic swatches
+## Swatches
 
-Use ``SwatchMap`` when the interface needs role-based color choices:
+Use swatches when the color has a job. Each role is defined by lightness and
+colorfulness in OKLCH:
+
+| Role | Lightness | Colorfulness |
+| --- | --- | --- |
+| ``SwatchRole/vibrant`` | Medium | Colorful |
+| ``SwatchRole/muted`` | Medium | Subdued |
+| ``SwatchRole/darkVibrant`` | Dark | Colorful |
+| ``SwatchRole/darkMuted`` | Dark | Subdued |
+| ``SwatchRole/lightVibrant`` | Light | Colorful |
+| ``SwatchRole/lightMuted`` | Light | Subdued |
 
 ```swift
 let swatches = try await PaletteExtractor().swatches(from: .data(imageData))
 
-let background = swatches.color(
-    for: .vibrant,
-    fallback: .black
-)
+let background = swatches.color(for: .darkMuted, fallback: .black)
+let text = swatches.textColor(for: .darkMuted, fallback: .white)
 ```
 
-The swatch classifier looks for up to six roles: vibrant, muted, dark vibrant,
-dark muted, light vibrant, and light muted. Each role is optional because an
-image may not contain a suitable unused color in that role's lightness and
-chroma range. The swatch method raises a smaller requested color count to 16
-so the classifier has enough candidates.
+A role is `nil` when no color in the image fits it, and a color fills at most
+one role. Always provide a fallback.
 
-## Reusing one extraction
+Swatches are chosen from a fixed set of 32 groups of colors, so they do not
+change with ``PaletteExtractor/Configuration/maximumColorCount``.
 
-`swatches(from:options:)` performs its own palette extraction. If an interface
-needs both a ``Palette`` and a ``SwatchMap``, extract at least 16 candidates and
-classify that palette directly:
+## Both at once
+
+``PaletteExtractor/paletteAndSwatches(from:configuration:)`` returns the same
+values as the two separate calls and reads the image once:
 
 ```swift
-let palette = try await PaletteExtractor().palette(
-    from: .data(imageData),
-    options: ExtractionOptions(colorCount: 16)
-)
-let swatches = SwatchClassifier().classify(palette: palette)
+let (palette, swatches) = try await PaletteExtractor().paletteAndSwatches(from: .url(fileURL))
 ```
 
-This avoids decoding and quantizing the same image twice. PaletteKit's async
-graphic views can cache URL-based rendering workflows; see <doc:AsyncLoading>.
-
-For source-specific examples, see <doc:ImageColorExtraction>. For color-space
-behavior, see <doc:ColorSpaces>.
+To classify a palette you built or edited yourself, use ``SwatchClassifier``.

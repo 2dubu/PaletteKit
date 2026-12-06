@@ -39,7 +39,7 @@ struct AsyncPaletteGraphicLoaderTests {
             Issue.record("expected the cached result")
             return
         }
-        #expect(palette.colors.first?.rgb == RGB(r: 10, g: 20, b: 30))
+        #expect(palette.colors.first?.rgb == RGB(red: 10, green: 20, blue: 30))
         #expect(loader.phase(for: uncached, cache: cache).kind == .empty)
         #expect(loader.phase(for: cached, cache: nil).kind == .empty)
         // Looking ahead does not change the loader.
@@ -67,7 +67,7 @@ struct AsyncPaletteGraphicLoaderTests {
             return
         }
         #expect(fromCache == true)
-        #expect(p.colors.first?.rgb.r == 10)
+        #expect(p.colors.first?.rgb.red == 10)
     }
 
     @Test("load: cache miss → .loading → .success(fromCache: false)")
@@ -112,7 +112,7 @@ struct AsyncPaletteGraphicLoaderTests {
             return
         }
         #expect(fromCache == false)
-        #expect(p.colors.first?.rgb.r ?? 0 > 150) // dominant red
+        #expect(p.colors.first?.rgb.red ?? 0 > 150) // dominant red
 
         // Cache should now be populated for the same key.
         #expect(cache.entry(forKey: context.storageKey) != nil)

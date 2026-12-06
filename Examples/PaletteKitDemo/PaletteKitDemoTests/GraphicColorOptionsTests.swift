@@ -72,7 +72,7 @@ struct GraphicColorOptionsTests {
         GraphicColorOptions(palette: Palette(colors: colors), swatches: nil, strategy: .vibrant)
     }
 
-    private func gray(_ value: UInt8) -> PaletteColor { PaletteColor(r: value, g: value, b: value) }
+    private func gray(_ value: UInt8) -> PaletteColor { PaletteColor(red: value, green: value, blue: value) }
 
     private func swatch(_ color: PaletteColor, _ role: SwatchRole) -> Swatch {
         Swatch(color: color, role: role, titleTextColor: .white, bodyTextColor: .white)

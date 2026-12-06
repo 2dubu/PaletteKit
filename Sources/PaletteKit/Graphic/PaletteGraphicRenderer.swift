@@ -167,11 +167,11 @@ internal enum PaletteGraphicRenderer {
             pool.append(color)
         }
 
-        let chromaThreshold = min(first.oklch.c, last.oklch.c) * 0.5
+        let chromaThreshold = min(first.oklch.chroma, last.oklch.chroma) * 0.5
         let middlePool = pool
             .filter { $0.hex != first.hex && $0.hex != last.hex }
             .filter { $0.luminance < first.luminance && $0.luminance > last.luminance }
-            .filter { $0.oklch.c >= chromaThreshold }
+            .filter { $0.oklch.chroma >= chromaThreshold }
             .sorted { $0.luminance > $1.luminance }
 
         guard !middlePool.isEmpty else { return [first, last] }
@@ -224,8 +224,8 @@ internal enum PaletteGraphicRenderer {
     }
 
     private static func resolvedSeed(palette: Palette) -> UInt32 {
-        let rgb = palette.dominant?.rgb ?? .init(r: 0, g: 0, b: 0)
-        return (UInt32(rgb.r) << 16) | (UInt32(rgb.g) << 8) | UInt32(rgb.b) | 0xA5A5_0000
+        let rgb = palette.dominant?.rgb ?? .init(red: 0, green: 0, blue: 0)
+        return (UInt32(rgb.red) << 16) | (UInt32(rgb.green) << 8) | UInt32(rgb.blue) | 0xA5A5_0000
     }
 
     private static func bisectionPositions(count: Int) -> [Double] {

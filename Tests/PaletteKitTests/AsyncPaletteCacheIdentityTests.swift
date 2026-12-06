@@ -19,7 +19,7 @@ struct AsyncPaletteCacheIdentityTests {
                       swatches: nil, forKey: context.storageKey)
         }
         for (index, context) in contexts.enumerated() {
-            #expect(cache.entry(forKey: context.storageKey)?.palette.colors.first?.rgb.r == UInt8(index + 10))
+            #expect(cache.entry(forKey: context.storageKey)?.palette.colors.first?.rgb.red == UInt8(index + 10))
         }
     }
 
@@ -121,7 +121,7 @@ struct AsyncPaletteCacheIdentityTests {
         #expect(!fromCache)
         let callsAfterRefresh = await extraction.callCount
         #expect(callsAfterRefresh > 0)
-        let expected = RGB(r: 40, g: 60, b: 180)
+        let expected = RGB(red: 40, green: 60, blue: 180)
         guard case .success(let refreshed, _, false) = loader.phase else {
             Issue.record("forced refresh must resolve with fresh output")
             return

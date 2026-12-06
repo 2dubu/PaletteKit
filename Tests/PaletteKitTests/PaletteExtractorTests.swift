@@ -17,7 +17,7 @@ struct PaletteExtractorTests {
 
         let palette = try await extractor.palette(from: .cgImage(image), configuration: .init(maximumColorCount: 2))
 
-        #expect(palette.colors.map(\.rgb) == [RGB(r: 200, g: 30, b: 30), RGB(r: 30, g: 30, b: 200)])
+        #expect(palette.colors.map(\.rgb) == [RGB(red: 200, green: 30, blue: 30), RGB(red: 30, green: 30, blue: 200)])
         #expect(palette.colors.map(\.proportion) == [0.75, 0.25])
         #expect(try await extractor.dominantColor(from: .cgImage(image)) == palette.colors[0])
     }
@@ -30,7 +30,7 @@ struct PaletteExtractorTests {
 
         #expect(palette.count == 1)
         #expect(palette.colors[0].population == 640)
-        let expected = (OKLab.lab(from: RGB(r: 200, g: 30, b: 30)) + OKLab.lab(from: RGB(r: 30, g: 30, b: 200))) / 2
+        let expected = (OKLab.lab(from: RGB(red: 200, green: 30, blue: 30)) + OKLab.lab(from: RGB(red: 30, green: 30, blue: 200))) / 2
         #expect(simd_distance(OKLab.lab(from: palette.colors[0].rgb), expected) < 0.005)
     }
 
@@ -70,7 +70,7 @@ struct PaletteExtractorTests {
         #expect(palette.count == 10)
         #expect(meanError < 0.02)
         // The small red accent keeps a color of its own.
-        #expect(palette.colors.contains { $0.rgb.r > 170 && $0.rgb.g < 80 && $0.rgb.b < 90 })
+        #expect(palette.colors.contains { $0.rgb.red > 170 && $0.rgb.green < 80 && $0.rgb.blue < 90 })
     }
 
     @Test("results are repeatable and sorted by population")
@@ -105,9 +105,9 @@ struct PaletteExtractorTests {
 
         #expect(palette.count == 10)
         for color in palette.colors {
-            #expect(abs(Int(color.rgb.r) - Int(color.rgb.g)) <= 1 && abs(Int(color.rgb.g) - Int(color.rgb.b)) <= 1)
+            #expect(abs(Int(color.rgb.red) - Int(color.rgb.green)) <= 1 && abs(Int(color.rgb.green) - Int(color.rgb.blue)) <= 1)
         }
-        let lightness = palette.colors.map { $0.oklch.l }.sorted()
+        let lightness = palette.colors.map { $0.oklch.lightness }.sorted()
         #expect(zip(lightness.dropFirst(), lightness).allSatisfy { $0 - $1 > 0.04 })
     }
 
@@ -122,8 +122,8 @@ struct PaletteExtractorTests {
 
         let palette = try await extractor.palette(from: source, configuration: .init(maximumColorCount: 2))
 
-        let red = try #require(palette.colors.first { $0.rgb.r > $0.rgb.b })
-        let blue = try #require(palette.colors.first { $0.rgb.b > $0.rgb.r })
+        let red = try #require(palette.colors.first { $0.rgb.red > $0.rgb.blue })
+        let blue = try #require(palette.colors.first { $0.rgb.blue > $0.rgb.red })
         #expect((0.4...0.6).contains(red.proportion))
         #expect((0.4...0.6).contains(blue.proportion))
     }
@@ -135,7 +135,7 @@ struct PaletteExtractorTests {
 
         let palette = try await extractor.palette(from: .cgImage(image))
 
-        #expect(palette.colors.map(\.rgb) == [RGB(r: 255, g: 0, b: 0)])
+        #expect(palette.colors.map(\.rgb) == [RGB(red: 255, green: 0, blue: 0)])
     }
 
     // MARK: - Filters and fallbacks
@@ -146,7 +146,7 @@ struct PaletteExtractorTests {
 
         let palette = try await extractor.palette(from: .cgImage(image))
 
-        #expect(palette.colors.map(\.rgb) == [RGB(r: 255, g: 255, b: 255)])
+        #expect(palette.colors.map(\.rgb) == [RGB(red: 255, green: 255, blue: 255)])
         await #expect(throws: PaletteError.allPixelsFiltered) {
             _ = try await extractor.palette(from: .cgImage(image), configuration: .init(fallbackStrategy: .fail))
         }
@@ -158,7 +158,7 @@ struct PaletteExtractorTests {
 
         let palette = try await extractor.palette(from: .cgImage(faint))
 
-        #expect(palette.colors.map(\.rgb) == [RGB(r: 64, g: 128, b: 191)])
+        #expect(palette.colors.map(\.rgb) == [RGB(red: 64, green: 128, blue: 191)])
     }
 
     @Test("a fully transparent image has no palette")
@@ -176,7 +176,7 @@ struct PaletteExtractorTests {
 
         let palette = try await extractor.palette(from: .cgImage(image), configuration: .init(minimumSaturation: 0.5))
 
-        #expect(palette.colors.map(\.rgb) == [RGB(r: 220, g: 30, b: 30)])
+        #expect(palette.colors.map(\.rgb) == [RGB(red: 220, green: 30, blue: 30)])
     }
 
     // MARK: - Options
@@ -249,10 +249,10 @@ struct PaletteExtractorTests {
 
         // The result is the sRGB equivalent of the Display P3 color; lossy
         // formats may move a channel slightly.
-        let expected = OKLab.srgb(from: OKLab.lab(from: RGB(r: 80, g: 20, b: 160), gamut: .displayP3))
-        #expect(abs(Int(fromData.rgb.r) - Int(expected.r)) <= 3)
-        #expect(abs(Int(fromData.rgb.g) - Int(expected.g)) <= 3)
-        #expect(abs(Int(fromData.rgb.b) - Int(expected.b)) <= 3)
+        let expected = OKLab.srgb(from: OKLab.lab(from: RGB(red: 80, green: 20, blue: 160), gamut: .displayP3))
+        #expect(abs(Int(fromData.rgb.red) - Int(expected.red)) <= 3)
+        #expect(abs(Int(fromData.rgb.green) - Int(expected.green)) <= 3)
+        #expect(abs(Int(fromData.rgb.blue) - Int(expected.blue)) <= 3)
         #expect(fromData.rgb == fromURL.rgb)
     }
 

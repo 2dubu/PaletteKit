@@ -7,7 +7,7 @@ import Testing
 struct PaletteGraphicResolvedStopsTests {
     @Test("Repeated RGB anchors remain two stops but represent one color", arguments: ColorCount.allCases)
     func singleColor(count: ColorCount) {
-        let color = PaletteColor(r: 90, g: 60, b: 30, population: 8)
+        let color = PaletteColor(red: 90, green: 60, blue: 30, population: 8)
         let duplicate = PaletteColor(rgb: color.rgb, population: 1)
         let graphic = makeGraphic([color, duplicate], count: count)
         #expect(graphic.resolvedStopColors.map(\.rgb) == [color.rgb, color.rgb])
@@ -16,7 +16,7 @@ struct PaletteGraphicResolvedStopsTests {
 
     @Test("Empty input exposes the renderer's black fallback", arguments: ColorCount.allCases)
     func emptyPalette(count: ColorCount) {
-        #expect(makeGraphic([], count: count).resolvedStopColors.map(\.rgb) == [.init(r: 0, g: 0, b: 0), .init(r: 0, g: 0, b: 0)])
+        #expect(makeGraphic([], count: count).resolvedStopColors.map(\.rgb) == [.init(red: 0, green: 0, blue: 0), .init(red: 0, green: 0, blue: 0)])
     }
 
     @Test("No, some, and enough middle colors cap actual stops", arguments: 0...3)
@@ -60,8 +60,8 @@ struct PaletteGraphicResolvedStopsTests {
 
     @Test("Ineligible colors and duplicate swatches do not inflate the result")
     func filteredCandidates() {
-        let bright = PaletteColor(r: 255, g: 120, b: 0)
-        let dark = PaletteColor(r: 80, g: 20, b: 0)
+        let bright = PaletteColor(red: 255, green: 120, blue: 0)
+        let dark = PaletteColor(red: 80, green: 20, blue: 0)
         let palette = Palette(colors: [.white, gray(130), .black])
         let swatches = SwatchMap(vibrant: swatch(bright, .vibrant), darkVibrant: swatch(dark, .darkVibrant))
         let graphic = PaletteGraphic(palette: palette, swatches: swatches, configuration: .init(colorCount: .five))
@@ -73,7 +73,7 @@ struct PaletteGraphicResolvedStopsTests {
                        configuration: .init(colorCount: count))
     }
 
-    private func gray(_ value: UInt8) -> PaletteColor { PaletteColor(r: value, g: value, b: value) }
+    private func gray(_ value: UInt8) -> PaletteColor { PaletteColor(red: value, green: value, blue: value) }
 
     private func swatch(_ color: PaletteColor, _ role: SwatchRole) -> Swatch {
         Swatch(color: color, role: role, titleTextColor: .white, bodyTextColor: .white)

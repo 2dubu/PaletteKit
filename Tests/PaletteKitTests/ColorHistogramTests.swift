@@ -27,7 +27,7 @@ struct ColorHistogramTests {
         // Premultiplied storage of pure red at alpha 128.
         let histogram = ColorHistogram(image: raster([[128, 0, 0, 128], [128, 0, 0, 128]]), filters: filters())
 
-        #expect(histogram.exactColors == [RGB(r: 255, g: 0, b: 0): 2])
+        #expect(histogram.exactColors == [RGB(red: 255, green: 0, blue: 0): 2])
     }
 
     @Test("pixels below the alpha threshold and fully transparent pixels are skipped")
@@ -49,7 +49,7 @@ struct ColorHistogramTests {
         ]
         let histogram = ColorHistogram(image: raster(pixels), filters: filters(ignoresWhite: true))
 
-        #expect(histogram.exactColors == [RGB(r: 250, g: 250, b: 250): 1, RGB(r: 251, g: 251, b: 200): 1])
+        #expect(histogram.exactColors == [RGB(red: 250, green: 250, blue: 250): 1, RGB(red: 251, green: 251, blue: 200): 1])
         #expect(ColorHistogram(image: raster(pixels), filters: filters()).pixelCount == 4)
     }
 
@@ -58,7 +58,7 @@ struct ColorHistogramTests {
         let pixels: [[UInt8]] = [[100, 100, 100, 255], [0, 0, 0, 255], [200, 100, 100, 255], [200, 170, 170, 255]]
         let histogram = ColorHistogram(image: raster(pixels), filters: filters(minimumSaturation: 0.2))
 
-        #expect(histogram.exactColors == [RGB(r: 200, g: 100, b: 100): 1])
+        #expect(histogram.exactColors == [RGB(red: 200, green: 100, blue: 100): 1])
     }
 
     @Test("exact tracking stops past the limit while counts stay complete")

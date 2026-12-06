@@ -6,7 +6,7 @@ import Testing
 struct PaletteColorValueTests {
     @Test("equality and hashing retain population and proportion")
     func metadataRemainsPartOfIdentity() {
-        let original = PaletteColor(r: 232, g: 67, b: 147, population: 100, proportion: 0.5)
+        let original = PaletteColor(red: 232, green: 67, blue: 147, population: 100, proportion: 0.5)
         let same = PaletteColor(rgb: original.rgb, population: 100, proportion: 0.5)
         let differentPopulation = PaletteColor(rgb: original.rgb, population: 50, proportion: 0.5)
         let differentProportion = PaletteColor(rgb: original.rgb, population: 100, proportion: 0.25)

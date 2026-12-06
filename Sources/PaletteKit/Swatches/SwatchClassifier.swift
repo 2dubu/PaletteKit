@@ -1,8 +1,20 @@
 import Foundation
 
+/// Chooses a color for each ``SwatchRole`` from a palette.
+///
+/// ``PaletteExtractor/swatches(from:configuration:)`` classifies a fixed set
+/// of clusters for you. Use the classifier directly for a palette you built
+/// or changed yourself.
 public struct SwatchClassifier: Sendable {
+    /// Creates a classifier.
     public init() {}
 
+    /// Returns the best color in the palette for each role.
+    ///
+    /// Each role has a range of OKLCH lightness and a minimum chroma. Among
+    /// the colors inside them, the one closest to the role's target wins,
+    /// with a small preference for common colors. A color fills at most one
+    /// role, and a role with no fitting color is `nil`.
     public func classify(palette: Palette) -> SwatchMap {
         let colors = palette.colors
         guard !colors.isEmpty else { return SwatchMap() }

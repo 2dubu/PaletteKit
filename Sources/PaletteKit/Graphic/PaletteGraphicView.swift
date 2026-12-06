@@ -2,13 +2,11 @@
 import Foundation
 import UIKit
 
-/// UIKit pair of ``PaletteGraphic``. Pure UIKit `UIView`; does not host
-/// SwiftUI internally. Renders the same Core Image / Core Graphics
-/// pipeline directly into the layer's contents.
+/// A UIKit view that draws the same gradient as ``PaletteGraphic``.
 ///
-/// Set `palette`, `swatches`, or `configuration` at any time and the view
-/// re-renders on the next layout pass. Use Auto Layout, sizeToFit, or
-/// frame-based layout as you would with any `UIView`.
+/// The view renders into its layer's contents and hosts no SwiftUI. Set
+/// ``palette``, ``swatches``, or ``configuration`` at any time, and the view
+/// renders again on its next layout pass.
 ///
 /// ```swift
 /// let view = PaletteGraphicView(
@@ -22,14 +20,17 @@ import UIKit
 /// ```
 @MainActor
 public final class PaletteGraphicView: UIView {
+    /// The palette the gradient colors come from.
     public var palette: Palette {
         didSet { setNeedsRender() }
     }
 
+    /// The swatches that anchor the gradient, or `nil` to use the palette alone.
     public var swatches: SwatchMap? {
         didSet { setNeedsRender() }
     }
 
+    /// The style of the gradient.
     public var configuration: PaletteGraphic.Configuration {
         didSet { setNeedsRender() }
     }
@@ -67,13 +68,12 @@ public final class PaletteGraphicView: UIView {
         renderIfNeeded()
     }
 
-    /// Render synchronously to a `UIImage` at the current bounds. Useful
-    /// when the caller wants a snapshot independent of the view's layer.
+    /// Renders the graphic into an image the size of the view's bounds.
     ///
-    /// `scale` defaults to the view's `traitCollection.displayScale`. When
-    /// the view isn't yet attached to a window the trait collection's
-    /// scale can be `0`, so the result is clamped to a minimum of `1`
-    /// to avoid producing a 1×1 placeholder image.
+    /// - Parameter scale: The number of pixels per point, or `nil` to use
+    ///   the view's display scale. Values below `1`, which a view outside a
+    ///   window can report, are raised to `1`.
+    /// - Returns: The image, or `nil` when it cannot be rendered.
     public func makeImage(scale: CGFloat? = nil) -> UIImage? {
         let resolvedScale = max(scale ?? traitCollection.displayScale, 1)
         let pixelSize = CGSize(

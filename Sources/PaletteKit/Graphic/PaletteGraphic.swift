@@ -5,13 +5,11 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// Palette-driven gradient + grain primitive for SwiftUI.
+/// A view that draws a gradient with film grain from a palette.
 ///
-/// Renders a rectangular graphic that callers compose into cards, posters,
-/// share assets, or any SwiftUI layout. Apply standard SwiftUI clipping
-/// (`.clipShape`, `.mask`, …) for non-rectangular silhouettes.
-///
-/// Pair type: ``PaletteGraphicView`` (UIView) for UIKit-only call sites.
+/// The graphic fills a rectangle that you compose into cards, posters, or
+/// images to share. Clip it with `clipShape(_:)` or `mask(_:)` for other
+/// shapes. In UIKit, use ``PaletteGraphicView``.
 ///
 /// ```swift
 /// PaletteGraphic(palette: palette, swatches: swatches, configuration: .init(
@@ -24,8 +22,11 @@ import UIKit
 /// .clipShape(RoundedRectangle(cornerRadius: 24))
 /// ```
 public struct PaletteGraphic: View {
+    /// The palette the gradient colors come from.
     public let palette: Palette
+    /// The swatches that anchor the gradient, or `nil` to use the palette alone.
     public let swatches: SwatchMap?
+    /// The style of the gradient.
     public let configuration: Configuration
 
     @Environment(\.displayScale) private var displayScale
@@ -82,13 +83,17 @@ public struct PaletteGraphic: View {
         )
     }
 
-    /// Render this graphic to a `UIImage` at the given logical size.
-    /// Bypasses SwiftUI's view hierarchy. Result is rectangular — apply
-    /// your own clipping (`UIBezierPath` mask, `CALayer.mask`, …) for
-    /// non-rectangular silhouettes.
+    /// Renders the graphic into an image without a view hierarchy.
     ///
-    /// `scale` defaults to `2.0` for predictable output regardless of
-    /// caller context; pass an explicit value for device-accurate output.
+    /// The image is rectangular. Clip it yourself for other shapes.
+    ///
+    /// - Parameters:
+    ///   - size: The size of the image in points.
+    ///   - scale: The number of pixels per point. The default of `2` gives
+    ///     the same image on every device; pass the display scale to match
+    ///     the screen.
+    /// - Returns: The image, or `nil` when the size is not finite or exceeds
+    ///   16,384 pixels on a side.
     public func makeImage(size: CGSize, scale: CGFloat = 2.0) -> UIImage? {
         let pixelSize = CGSize(
             width: max(size.width * scale, 1),
@@ -103,10 +108,11 @@ public struct PaletteGraphic: View {
 }
 
 extension PaletteGraphic {
-    /// Style options for ``PaletteGraphic`` and ``PaletteGraphicView``.
-    /// All fields have sensible defaults; pass a customised instance to
-    /// override any subset.
+    /// The style of a ``PaletteGraphic`` or a ``PaletteGraphicView``.
+    ///
+    /// Every property has a default, so set only the ones you want to change.
     public struct Configuration: Sendable, Equatable, Hashable {
+        /// The shape of the gradient. The default is `.linear`.
         public var direction: GradientDirection
         /// Start anchor for the linear gradient flow. Ignored when
         /// ``direction`` is `.radial`. Uses SwiftUI's standard
@@ -122,9 +128,13 @@ extension PaletteGraphic {
         /// + any available `SwatchMap` roles via cumulative bisection so
         /// raising the count adds one color at a time.
         public var colorCount: ColorCount
+        /// The swatch roles that anchor the gradient. The default is `.vibrant`.
         public var swatchStrategy: SwatchStrategy
+        /// The amount of film grain over the gradient. The default is
+        /// `.standard`.
         public var grain: GrainStyle
 
+        /// Creates a configuration. Every parameter has a default.
         public init(
             direction: GradientDirection = .linear,
             linearStart: UnitPoint = .bottomLeading,

@@ -1,8 +1,8 @@
 import Foundation
 
 /// Inline Metal source for the animated palette gradient, compiled at runtime via
-/// `device.makeLibrary(source:)` — no `.metal` resource / metallib bundle (matches
-/// ``MetalContext`` and ColorfulX). Multi-point inverse-distance blend in LAB.
+/// `device.makeLibrary(source:)` — no `.metal` resource / metallib bundle (as
+/// ColorfulX does). Multi-point inverse-distance blend in LAB.
 enum AnimatedPaletteFlowShader {
     /// Maximum number of color points the uniforms carry.
     static let slots = 8

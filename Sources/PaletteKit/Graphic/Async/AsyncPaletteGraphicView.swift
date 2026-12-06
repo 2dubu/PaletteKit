@@ -90,7 +90,7 @@ public final class AsyncPaletteGraphicView: UIView {
     }
 
     /// Called on the main actor after successful palette resolution.
-    public var onSuccess: ((Palette, SwatchMap?) -> Void)?
+    public var onSuccess: ((Palette, SwatchMap) -> Void)?
 
     /// Called on the main actor when extraction fails (not on cancellation).
     public var onFailure: ((any Error) -> Void)?
@@ -178,7 +178,7 @@ public final class AsyncPaletteGraphicView: UIView {
         installPlaceholder(placeholderView ?? defaultPlaceholder)
     }
 
-    private func handleSuccess(palette: Palette, swatches: SwatchMap?, fromCache: Bool) {
+    private func handleSuccess(palette: Palette, swatches: SwatchMap, fromCache: Bool) {
         let resolved = PaletteGraphicView(
             palette: palette, swatches: swatches, configuration: configuration
         )

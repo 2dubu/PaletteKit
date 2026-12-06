@@ -57,6 +57,9 @@ All notable changes to PaletteKit are documented here.
 - `Swatch.titleTextColor` and `bodyTextColor`, which always held the same
   color, are one property, `textColor`, and `SwatchMap.textColor(for:fallback:)`
   replaces the two lookups.
+- `AsyncPaletteGraphicPhase.success` and `AsyncPaletteGraphicView.onSuccess`
+  pass a `SwatchMap` that is no longer optional.
+- `PaletteCache.clear()` is `removeAll()`.
 
 ### Fixed
 - EXIF orientations 6 and 8 no longer rotate the wrong way when an image is
@@ -91,6 +94,8 @@ All notable changes to PaletteKit are documented here.
   produce, and its results were identical.
 - The experimental image-positioned mesh (`@_spi(SpatialPrototype)`), its demo
   screen, and the comparison harness. `ImageMesh` replaces it.
+- `PaletteCache.entry(forKey:)` and `set(palette:swatches:forKey:)`. The async
+  views never read entries stored through them.
 
 ## 2.3.1
 

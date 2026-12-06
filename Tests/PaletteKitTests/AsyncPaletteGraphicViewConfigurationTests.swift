@@ -49,7 +49,7 @@ struct AsyncPaletteGraphicViewConfigurationTests {
         let cache = PaletteCache(countLimit: 4)
         let key = "configuration-fixture"
         let context = ResolutionContext(image: source, configuration: .init(), cacheKey: key)
-        cache.set(palette: AsyncTestSupport.makePalette(), swatches: nil, forKey: context.storageKey)
+        cache.set(palette: AsyncTestSupport.makePalette(), swatches: SwatchMap(), forKey: context.storageKey)
         view.cache = cache
         view.cacheKey = key
         view.transition = nil

@@ -73,13 +73,25 @@ public struct ImageMesh: Sendable, Hashable {
     ///   size is out of range, and `CancellationError` when the calling task
     ///   is cancelled.
     public init(fitting source: ImageSource, columns: Int = 4, rows: Int = 4) async throws {
+        try self.init(columns: columns, rows: rows) { edgeLimit in
+            try ImageRasterizer().rasterize(source, maxEdge: edgeLimit, gamut: .sRGB)
+        }
+    }
+
+    /// Fits a mesh to the image `rasterize` returns for the longest edge it
+    /// is given.
+    init(
+        columns: Int,
+        rows: Int,
+        rasterize: (_ edgeLimit: Int) throws -> RasterImage
+    ) throws {
         guard Self.supportedGridSizes.contains(columns), Self.supportedGridSizes.contains(rows) else {
             throw PaletteError.invalidConfiguration(
                 reason: "An image mesh needs 2 to 6 columns and rows; got \(columns) by \(rows)."
             )
         }
         try Task.checkCancellation()
-        let image = try ImageRasterizer().rasterize(source, maxEdge: ImageMeshFitter.workingEdge, gamut: .sRGB)
+        let image = try rasterize(ImageMeshFitter.workingEdge)
         try Task.checkCancellation()
         self = ImageMeshFitter.fit(image, columns: columns, rows: rows)
     }

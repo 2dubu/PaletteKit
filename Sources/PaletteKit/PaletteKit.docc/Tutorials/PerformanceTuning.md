@@ -40,10 +40,10 @@ At 128 pixels the difference is 0.018, and at 512 it is 0.003.
 
 ## Extract once
 
-``PaletteExtractor/paletteAndSwatches(from:configuration:)`` returns a palette
+``PaletteExtractor/paletteAndSwatches(from:configuration:)-(ImageSource,_)`` returns a palette
 and swatches from one decode. Calling
-``PaletteExtractor/palette(from:configuration:)`` and
-``PaletteExtractor/swatches(from:configuration:)`` separately decodes the
+``PaletteExtractor/palette(from:configuration:)-(ImageSource,_)`` and
+``PaletteExtractor/swatches(from:configuration:)-(ImageSource,_)`` separately decodes the
 image twice.
 
 For lists, extract when the image arrives rather than when a cell appears, and

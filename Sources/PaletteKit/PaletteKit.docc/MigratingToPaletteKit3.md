@@ -65,7 +65,7 @@ let palette = try await extractor.palette(
 
 ## Signatures that changed
 
-- ``PaletteExtractor/dominantColor(from:configuration:)`` returns a
+- ``PaletteExtractor/dominantColor(from:configuration:)-(ImageSource,_)`` returns a
   ``PaletteColor`` that is not optional. Remove the unwrapping. An image with
   no visible pixel throws ``PaletteError/allPixelsFiltered`` instead of
   returning black.
@@ -101,7 +101,7 @@ let palette = try await extractor.palette(
 
 Version 2 code that needed both often extracted a palette of 16 colors and
 classified it. That still compiles, but
-``PaletteExtractor/paletteAndSwatches(from:configuration:)`` gives better
+``PaletteExtractor/paletteAndSwatches(from:configuration:)-(ImageSource,_)`` gives better
 swatches, because it chooses them from 32 groups whatever the palette size:
 
 ```swift

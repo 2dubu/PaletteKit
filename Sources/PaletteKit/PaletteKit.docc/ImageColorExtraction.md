@@ -5,13 +5,15 @@ in SwiftUI and UIKit.
 
 ## Overview
 
-``PaletteExtractor`` takes an ``ImageSource``, which has three cases:
+``PaletteExtractor`` takes an ``ImageSource``, which has three cases. With
+UIKit, it also takes a `UIImage` directly:
 
 | You have | Pass |
 | --- | --- |
 | Encoded bytes, such as a download or a `PhotosPickerItem` | ``ImageSource/data(_:)`` |
 | A file on disk | ``ImageSource/url(_:)`` |
 | An image that is already decoded | ``ImageSource/cgImage(_:)`` |
+| A `UIImage` | The image itself, as in `palette(from: image)` |
 
 Prefer the encoded forms when you have a choice. PaletteKit decodes them at a
 reduced size, which takes far less time and memory than decoding the whole
@@ -45,23 +47,29 @@ let palette = try await PaletteExtractor().palette(from: .data(data))
 
 ## Extract from a UIImage
 
-A `UIImage` backed by a `CGImage` passes it directly:
+Pass a `UIImage` directly:
 
 ```swift
 import PaletteKit
 import UIKit
 
-func dominantColor(of image: UIImage) async throws -> PaletteColor? {
-    guard let cgImage = image.cgImage else { return nil }
-    return try await PaletteExtractor().dominantColor(from: .cgImage(cgImage))
+func dominantColor(of image: UIImage) async throws -> PaletteColor {
+    try await PaletteExtractor().dominantColor(from: image)
 }
 ```
 
-`UIImage.cgImage` ignores the image's orientation, which does not change its
-colors, so the palette is the same. It does matter for ``ImageMesh``, which
-records where colors are; pass the original data or file there. An image
-backed only by a `CIImage` has no `cgImage`; render one first or keep the
-original data.
+The image is read with its orientation applied. That matters for
+``ImageMesh``, which records where colors are: passing `image.cgImage` instead
+drops the orientation, so a photo taken in portrait would give a mesh lying on
+its side.
+
+A tint color or a symbol configuration is not applied, because UIKit adds them
+only when it draws the image. To read the colors a tinted image or an SF
+Symbol shows, draw it with `UIGraphicsImageRenderer` and pass the result.
+
+An image made from a `CIImage` is rendered first. When you still have the
+encoded data or the file, prefer those: PaletteKit can decode them at a
+reduced size, which it cannot do for a `UIImage`.
 
 ## Extract from a SwiftUI photo picker
 

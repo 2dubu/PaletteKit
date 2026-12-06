@@ -105,7 +105,7 @@ actor StubExtraction {
     }
 
     /// The closure to assign to `AsyncPaletteGraphicLoader.extract`.
-    nonisolated var closure: @Sendable (ImageSource, ExtractionOptions) async throws -> (palette: Palette, swatches: SwatchMap) {
+    nonisolated var closure: @Sendable (ImageSource, PaletteExtractor.Configuration) async throws -> (palette: Palette, swatches: SwatchMap) {
         { _, _ in try await self.run() }
     }
 

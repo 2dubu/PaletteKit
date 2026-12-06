@@ -24,12 +24,12 @@ struct AsyncPaletteGraphicLoaderTests {
         let cache = PaletteCache(countLimit: 4)
         let cached = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (10, 20, 30))),
-            options: .init(),
+            configuration: .init(),
             cacheKey: AnyHashable("first-frame")
         )
         let uncached = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (10, 20, 30))),
-            options: .init(),
+            configuration: .init(),
             cacheKey: AnyHashable("missing")
         )
         cache.set(palette: AsyncTestSupport.makePalette(rgb: (10, 20, 30)), swatches: nil, forKey: cached.storageKey)
@@ -53,7 +53,7 @@ struct AsyncPaletteGraphicLoaderTests {
         // Pre-seed cache with a known key.
         let context = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (10, 20, 30))),
-            options: .init(),
+            configuration: .init(),
             cacheKey: AnyHashable("seeded-key")
         )
         cache.set(palette: palette, swatches: nil, forKey: context.storageKey)
@@ -76,7 +76,7 @@ struct AsyncPaletteGraphicLoaderTests {
         let cgImage = AsyncTestSupport.makeSolidImage(rgb: (200, 50, 50))
         let context = ResolutionContext(
             image: .cgImage(cgImage),
-            options: .init(),
+            configuration: .init(),
             cacheKey: AnyHashable("miss-key")
         )
 
@@ -134,12 +134,12 @@ struct AsyncPaletteGraphicLoaderTests {
         }
 
         // 1×1 white CGImage with `.fail` fallback strategy → all pixels
-        // filtered (default `ignoreWhite = true` drops the only pixel) →
+        // filtered (default `ignoresWhite = true` drops the only pixel) →
         // PaletteError.allPixelsFiltered.
         let blank = AsyncTestSupport.makeSolidImage(rgb: (255, 255, 255), size: 1)
         let context = ResolutionContext(
             image: .cgImage(blank),
-            options: .init(fallbackStrategy: .fail),
+            configuration: .init(fallbackStrategy: .fail),
             cacheKey: AnyHashable("blank")
         )
         loader.load(context: context, cache: nil)
@@ -165,7 +165,7 @@ struct AsyncPaletteGraphicLoaderTests {
         let cgImage = AsyncTestSupport.makeSolidImage(rgb: (50, 100, 150))
         let context = ResolutionContext(
             image: .cgImage(cgImage),
-            options: .init(),
+            configuration: .init(),
             cacheKey: AnyHashable("cancel-target")
         )
         loader.load(context: context, cache: nil)
@@ -184,8 +184,8 @@ struct AsyncPaletteGraphicLoaderTests {
     @Test("ResolutionContext: same inputs produce same storageKey")
     func contextStorageKeyStable() throws {
         let url = URL(string: "https://example.com/img.jpg")!
-        let a = ResolutionContext(image: .url(url), options: .init(), cacheKey: nil)
-        let b = ResolutionContext(image: .url(url), options: .init(), cacheKey: nil)
+        let a = ResolutionContext(image: .url(url), configuration: .init(), cacheKey: nil)
+        let b = ResolutionContext(image: .url(url), configuration: .init(), cacheKey: nil)
         #expect(a.storageKey == b.storageKey)
         #expect(a.hashValue == b.hashValue)
     }
@@ -193,35 +193,35 @@ struct AsyncPaletteGraphicLoaderTests {
     @Test("ResolutionContext: different cacheKey produces different storageKey")
     func contextStorageKeySensitiveToCacheKey() throws {
         let url = URL(string: "https://example.com/img.jpg")!
-        let a = ResolutionContext(image: .url(url), options: .init(), cacheKey: AnyHashable("a"))
-        let b = ResolutionContext(image: .url(url), options: .init(), cacheKey: AnyHashable("b"))
+        let a = ResolutionContext(image: .url(url), configuration: .init(), cacheKey: AnyHashable("a"))
+        let b = ResolutionContext(image: .url(url), configuration: .init(), cacheKey: AnyHashable("b"))
         #expect(a.storageKey != b.storageKey)
     }
 
     @Test("ResolutionContext: storageKey retains the image source")
     func contextStorageKeyHasSource() throws {
         let url = URL(string: "https://example.com/img.jpg")!
-        let ctx = ResolutionContext(image: .url(url), options: .init(), cacheKey: nil)
+        let ctx = ResolutionContext(image: .url(url), configuration: .init(), cacheKey: nil)
         #expect(ctx.storageKey.source == .url(url.absoluteString))
     }
 
-    @Test("ResolutionContext: different downsample limits produce different keys")
-    func contextHashSensitiveToDownsample() {
+    @Test("ResolutionContext: different pixel size limits produce different keys")
+    func contextHashSensitiveToPixelSize() {
         let url = URL(string: "https://example.com/img.jpg")!
-        var optsA = ExtractionOptions(); optsA.downsample = .maxEdge(256)
-        var optsB = ExtractionOptions(); optsB.downsample = .maxEdge(512)
-        let a = ResolutionContext(image: .url(url), options: optsA, cacheKey: nil)
-        let b = ResolutionContext(image: .url(url), options: optsB, cacheKey: nil)
+        var optsA = PaletteExtractor.Configuration(); optsA.maximumPixelSize = 256
+        var optsB = PaletteExtractor.Configuration(); optsB.maximumPixelSize = 512
+        let a = ResolutionContext(image: .url(url), configuration: optsA, cacheKey: nil)
+        let b = ResolutionContext(image: .url(url), configuration: optsB, cacheKey: nil)
         #expect(a.storageKey != b.storageKey)
     }
 
     @Test("ResolutionContext: different fallbackStrategy produce different keys")
     func contextHashSensitiveToFallback() {
         let url = URL(string: "https://example.com/img.jpg")!
-        var optsA = ExtractionOptions(); optsA.fallbackStrategy = .relax
-        var optsB = ExtractionOptions(); optsB.fallbackStrategy = .fail
-        let a = ResolutionContext(image: .url(url), options: optsA, cacheKey: nil)
-        let b = ResolutionContext(image: .url(url), options: optsB, cacheKey: nil)
+        var optsA = PaletteExtractor.Configuration(); optsA.fallbackStrategy = .relax
+        var optsB = PaletteExtractor.Configuration(); optsB.fallbackStrategy = .fail
+        let a = ResolutionContext(image: .url(url), configuration: optsA, cacheKey: nil)
+        let b = ResolutionContext(image: .url(url), configuration: optsB, cacheKey: nil)
         #expect(a.storageKey != b.storageKey)
     }
 }

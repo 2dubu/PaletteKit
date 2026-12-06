@@ -79,7 +79,7 @@ struct SwatchClassifierTests {
         let extractor = PaletteExtractor()
         let map = try await extractor.swatches(
             from: .cgImage(image),
-            options: ExtractionOptions(colorCount: 16)
+            configuration: PaletteExtractor.Configuration(maximumColorCount: 16)
         )
         let anyPopulated = SwatchRole.allCases.contains { map[$0] != nil }
         #expect(anyPopulated)

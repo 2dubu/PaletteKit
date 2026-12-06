@@ -49,13 +49,13 @@ public final class AsyncPaletteGraphicView: UIView {
     // MARK: - Configuration
 
     /// The image to resolve into a palette. Setting this triggers an
-    /// extraction unless the context (source + options + cacheKey) has not
+    /// extraction unless the context (source + configuration + cacheKey) has not
     /// changed since the last load.
     public var imageSource: ImageSource? { didSet { reloadIfNeeded() } }
 
-    /// Options forwarded to the palette extractor. Changing this re-triggers
+    /// The configuration forwarded to the palette extractor. Changing this re-triggers
     /// extraction when combined with a new effective context.
-    public var extractionOptions: ExtractionOptions = .init() { didSet { reloadIfNeeded() } }
+    public var extractionConfiguration: PaletteExtractor.Configuration = .init() { didSet { reloadIfNeeded() } }
 
     /// Rendering configuration applied to the inner `PaletteGraphicView`
     /// once a palette is resolved. Safe to mutate after resolution.
@@ -128,7 +128,7 @@ public final class AsyncPaletteGraphicView: UIView {
     public func reload() {
         guard let imageSource else { return }
         let context = ResolutionContext(
-            image: imageSource, options: extractionOptions, cacheKey: cacheKey
+            image: imageSource, configuration: extractionConfiguration, cacheKey: cacheKey
         )
         loader.forceLoad(context: context, cache: cache)
         showPlaceholderIfLoading()
@@ -162,7 +162,7 @@ public final class AsyncPaletteGraphicView: UIView {
             return
         }
         let context = ResolutionContext(
-            image: imageSource, options: extractionOptions, cacheKey: cacheKey
+            image: imageSource, configuration: extractionConfiguration, cacheKey: cacheKey
         )
         loader.load(context: context, cache: cache)
         showPlaceholderIfLoading()

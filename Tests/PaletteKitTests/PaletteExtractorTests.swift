@@ -15,7 +15,7 @@ struct PaletteExtractorTests {
     func twoColors() async throws {
         let image = TestImage.bands([(200, 30, 30), (30, 30, 200)], widths: [48, 16], height: 64)
 
-        let palette = try await extractor.palette(from: .cgImage(image), options: .init(colorCount: 2))
+        let palette = try await extractor.palette(from: .cgImage(image), configuration: .init(maximumColorCount: 2))
 
         #expect(palette.colors.map(\.rgb) == [RGB(r: 200, g: 30, b: 30), RGB(r: 30, g: 30, b: 200)])
         #expect(palette.colors.map(\.proportion) == [0.75, 0.25])
@@ -26,7 +26,7 @@ struct PaletteExtractorTests {
     func singleColor() async throws {
         let image = TestImage.bands([(200, 30, 30), (30, 30, 200)], widths: [32, 32])
 
-        let palette = try await extractor.palette(from: .cgImage(image), options: .init(colorCount: 1))
+        let palette = try await extractor.palette(from: .cgImage(image), configuration: .init(maximumColorCount: 1))
 
         #expect(palette.count == 1)
         #expect(palette.colors[0].population == 640)
@@ -38,15 +38,16 @@ struct PaletteExtractorTests {
     func populations() async throws {
         let small = TestImage.photoLike(width: 100, height: 50)
         let large = TestImage.photoLike(width: 1024, height: 512)
-        func total(_ image: CGImage, _ options: ExtractionOptions) async throws -> Int {
-            try await extractor.palette(from: .cgImage(image), options: options).colors.reduce(0) { $0 + $1.population }
+        func total(_ image: CGImage, _ configuration: PaletteExtractor.Configuration) async throws -> Int {
+            try await extractor.palette(from: .cgImage(image), configuration: configuration)
+                .colors.reduce(0) { $0 + $1.population }
         }
 
-        #expect(try await total(small, .init(ignoreWhite: false)) == 100 * 50)
+        #expect(try await total(small, .init(ignoresWhite: false)) == 100 * 50)
         // The default limit reduces the longest edge to 256 pixels.
-        #expect(try await total(large, .init(ignoreWhite: false)) == 256 * 128)
-        #expect(try await total(large, .init(ignoreWhite: false, downsample: .maxEdge(512))) == 512 * 256)
-        #expect(try await total(large, .init(ignoreWhite: false, downsample: .disabled)) == 1024 * 512)
+        #expect(try await total(large, .init(ignoresWhite: false)) == 256 * 128)
+        #expect(try await total(large, .init(ignoresWhite: false, maximumPixelSize: 512)) == 512 * 256)
+        #expect(try await total(large, .init(ignoresWhite: false, maximumPixelSize: nil)) == 1024 * 512)
     }
 
     @Test("a photograph-like image is represented within a small color error")
@@ -54,7 +55,7 @@ struct PaletteExtractorTests {
         let image = TestImage.photoLike()
         let raster = try ImageRasterizer().rasterize(.cgImage(image), maxEdge: nil)
 
-        let palette = try await extractor.palette(from: .cgImage(image), options: .init(ignoreWhite: false))
+        let palette = try await extractor.palette(from: .cgImage(image), configuration: .init(ignoresWhite: false))
 
         let colors = palette.colors.map { OKLab.lab(from: $0.rgb) }
         var total = 0.0
@@ -100,7 +101,7 @@ struct PaletteExtractorTests {
             return channels + [255]
         }
 
-        let palette = try await extractor.palette(from: .cgImage(image), options: .init(ignoreWhite: false))
+        let palette = try await extractor.palette(from: .cgImage(image), configuration: .init(ignoresWhite: false))
 
         #expect(palette.count == 10)
         for color in palette.colors {
@@ -119,7 +120,7 @@ struct PaletteExtractorTests {
         }
         let source: ImageSource = encoded ? .data(try TestImage.encode(image, as: .png)) : .cgImage(image)
 
-        let palette = try await extractor.palette(from: source, options: .init(colorCount: 2))
+        let palette = try await extractor.palette(from: source, configuration: .init(maximumColorCount: 2))
 
         let red = try #require(palette.colors.first { $0.rgb.r > $0.rgb.b })
         let blue = try #require(palette.colors.first { $0.rgb.b > $0.rgb.r })
@@ -147,7 +148,7 @@ struct PaletteExtractorTests {
 
         #expect(palette.colors.map(\.rgb) == [RGB(r: 255, g: 255, b: 255)])
         await #expect(throws: PaletteError.allPixelsFiltered) {
-            _ = try await extractor.palette(from: .cgImage(image), options: .init(fallbackStrategy: .fail))
+            _ = try await extractor.palette(from: .cgImage(image), configuration: .init(fallbackStrategy: .fail))
         }
     }
 
@@ -173,35 +174,35 @@ struct PaletteExtractorTests {
     func saturationFilter() async throws {
         let image = TestImage.bands([(128, 128, 128), (220, 30, 30)], widths: [60, 4])
 
-        let palette = try await extractor.palette(from: .cgImage(image), options: .init(minSaturation: 0.5))
+        let palette = try await extractor.palette(from: .cgImage(image), configuration: .init(minimumSaturation: 0.5))
 
         #expect(palette.colors.map(\.rgb) == [RGB(r: 220, g: 30, b: 30)])
     }
 
     // MARK: - Options
 
-    @Test("out-of-range options are rejected", arguments: [
-        ExtractionOptions(colorCount: 0),
-        ExtractionOptions(colorCount: 257),
-        ExtractionOptions(colorCount: -3),
-        ExtractionOptions(downsample: .maxEdge(0)),
-        ExtractionOptions(downsample: .maxEdge(-64)),
+    @Test("out-of-range configuration values are rejected", arguments: [
+        PaletteExtractor.Configuration(maximumColorCount: 0),
+        PaletteExtractor.Configuration(maximumColorCount: 257),
+        PaletteExtractor.Configuration(maximumColorCount: -3),
+        PaletteExtractor.Configuration(maximumPixelSize: 0),
+        PaletteExtractor.Configuration(maximumPixelSize: -64),
     ])
-    func invalidOptions(options: ExtractionOptions) async throws {
+    func invalidConfiguration(configuration: PaletteExtractor.Configuration) async throws {
         let image = TestImage.solid((10, 20, 30))
 
         await #expect {
-            _ = try await extractor.palette(from: .cgImage(image), options: options)
+            _ = try await extractor.palette(from: .cgImage(image), configuration: configuration)
         } throws: { error in
-            guard case PaletteError.invalidOptions = error else { return false }
+            guard case PaletteError.invalidConfiguration = error else { return false }
             return true
         }
     }
 
     @Test("the saturation option is clamped to its range")
     func saturationClamp() {
-        #expect(ExtractionOptions(minSaturation: -1).minSaturation == 0)
-        #expect(ExtractionOptions(minSaturation: 3).minSaturation == 1)
+        #expect(PaletteExtractor.Configuration(minimumSaturation: -1).minimumSaturation == 0)
+        #expect(PaletteExtractor.Configuration(minimumSaturation: 3).minimumSaturation == 1)
     }
 
     // MARK: - Swatches
@@ -211,7 +212,7 @@ struct PaletteExtractorTests {
         let image = TestImage.photoLike()
 
         let reference = try await extractor.swatches(from: .cgImage(image))
-        let swatches = try await extractor.swatches(from: .cgImage(image), options: .init(colorCount: colorCount))
+        let swatches = try await extractor.swatches(from: .cgImage(image), configuration: .init(maximumColorCount: colorCount))
 
         #expect(swatches == reference)
         #expect(reference.vibrant != nil)
@@ -220,12 +221,14 @@ struct PaletteExtractorTests {
     @Test("the combined call matches the separate ones")
     func combinedExtraction() async throws {
         let image = TestImage.photoLike()
-        let options = ExtractionOptions(colorCount: 6)
+        let configuration = PaletteExtractor.Configuration(maximumColorCount: 6)
 
-        let combined = try await extractor.paletteAndSwatches(from: .cgImage(image), options: options)
+        let combined = try await extractor.paletteAndSwatches(from: .cgImage(image), configuration: configuration)
+        let palette = try await extractor.palette(from: .cgImage(image), configuration: configuration)
+        let swatches = try await extractor.swatches(from: .cgImage(image), configuration: configuration)
 
-        #expect(combined.palette == (try await extractor.palette(from: .cgImage(image), options: options)))
-        #expect(combined.swatches == (try await extractor.swatches(from: .cgImage(image), options: options)))
+        #expect(combined.palette == palette)
+        #expect(combined.swatches == swatches)
     }
 
     // MARK: - Sources

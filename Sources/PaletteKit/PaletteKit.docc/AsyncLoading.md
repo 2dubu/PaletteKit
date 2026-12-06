@@ -40,7 +40,13 @@ struct Card: View {
             }
         }
         .task(id: imageData) {
-            palette = try? await PaletteExtractor().palette(from: .data(imageData))
+            do {
+                palette = try await PaletteExtractor().palette(from: .data(imageData))
+            } catch is CancellationError {
+                // A newer image replaced this one; its task sets the palette.
+            } catch {
+                palette = nil
+            }
         }
     }
 }

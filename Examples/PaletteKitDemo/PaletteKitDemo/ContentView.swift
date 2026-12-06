@@ -34,6 +34,13 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
 
+                    // A mesh needs no palette, so it stays reachable while an
+                    // extraction runs or after one fails.
+                    if let imageData, let uiImage {
+                        sectionTitle("Placeholder")
+                        thumbnailMeshEntry(imageData: imageData, image: uiImage)
+                    }
+
                     resultStack
                         .opacity(isExtracting && hasResultToShow ? 0.5 : 1.0)
 
@@ -106,11 +113,6 @@ struct ContentView: View {
                             .monospacedDigit()
                     }
                     .font(.footnote)
-                }
-
-                if let imageData, let uiImage {
-                    sectionTitle("Placeholder")
-                    thumbnailMeshEntry(imageData: imageData, image: uiImage)
                 }
 
                 if let palette, !palette.isEmpty {

@@ -9,6 +9,8 @@ All notable changes to PaletteKit are documented here.
   `PaletteError.metalUnavailable`. Measured on an iPhone 18 Pro and an iPhone
   12 mini, it was slower than the CPU for the pixel counts the default options
   produce, and its results were identical. Use `.auto` or `.cpu`.
+- The experimental image-positioned mesh (`@_spi(SpatialPrototype)`), its demo
+  screen, and the comparison harness. A fitted replacement follows.
 
 ## 2.3.1
 

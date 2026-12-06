@@ -34,14 +34,6 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
 
-                    if let imageData, let uiImage {
-                        NavigationLink {
-                            ThumbnailMeshLabView(imageData: imageData, originalImage: uiImage)
-                        } label: {
-                            Label("Thumbnail Mesh Placeholder", systemImage: "square.grid.3x3.square")
-                        }
-                    }
-
                     resultStack
                         .opacity(isExtracting && hasResultToShow ? 0.5 : 1.0)
 
@@ -116,7 +108,13 @@ struct ContentView: View {
                     .font(.footnote)
                 }
 
+                if let imageData, let uiImage {
+                    sectionTitle("Placeholder")
+                    thumbnailMeshEntry(imageData: imageData, image: uiImage)
+                }
+
                 if let palette, !palette.isEmpty {
+                    sectionTitle("Palette graphics")
                     cardEntry(palette: palette)
                 }
 
@@ -133,6 +131,31 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private func thumbnailMeshEntry(imageData: Data, image: UIImage) -> some View {
+        NavigationLink {
+            ThumbnailMeshLabView(imageData: imageData, originalImage: image)
+        } label: {
+            HStack {
+                Image(systemName: "square.grid.3x3.square")
+                Text("Thumbnail Mesh")
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding()
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder

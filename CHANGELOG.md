@@ -2,7 +2,7 @@
 
 All notable changes to PaletteKit are documented here.
 
-## Unreleased
+## 3.1.0
 
 ### Added
 - `PaletteExtractor` methods and `ThumbnailMesh(fitting:)` accept a `UIImage`

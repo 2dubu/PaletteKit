@@ -60,6 +60,7 @@ All notable changes to PaletteKit are documented here.
 - `AsyncPaletteGraphicPhase.success` and `AsyncPaletteGraphicView.onSuccess`
   pass a `SwatchMap` that is no longer optional.
 - `PaletteCache.clear()` is `removeAll()`.
+- `PaletteGraphicView.snapshotImage(scale:)` is `makeImage(scale:)`.
 
 ### Fixed
 - EXIF orientations 6 and 8 no longer rotate the wrong way when an image is

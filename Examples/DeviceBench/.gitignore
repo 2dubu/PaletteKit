@@ -1,0 +1,14 @@
+# XcodeGen output (regenerate with `xcodegen generate`)
+*.xcodeproj/
+
+# xcodebuild derived data and logs written by run.sh, and Xcode's project-relative derived data
+build/
+DerivedData/
+
+# Local benchmark inputs. Never commit image files.
+Fixtures/
+
+# Collected benchmark results
+results/
+
+__pycache__/

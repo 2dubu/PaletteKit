@@ -23,8 +23,6 @@ public final class AnimatedPaletteGraphicView: UIView {
 
         metalView.device = MTLCreateSystemDefaultDevice()
         metalView.framebufferOnly = true
-        metalView.enableSetNeedsDisplay = false
-        metalView.isPaused = false
         metalView.delegate = renderer
         metalView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(metalView)
@@ -38,9 +36,9 @@ public final class AnimatedPaletteGraphicView: UIView {
         applyConfiguration()
 
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(refreshMotionState),
+        center.addObserver(self, selector: #selector(motionStateDidChange),
                            name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
-        center.addObserver(self, selector: #selector(refreshMotionState),
+        center.addObserver(self, selector: #selector(motionStateDidChange),
                            name: Notification.Name.NSProcessInfoPowerStateDidChange, object: nil)
     }
 
@@ -55,6 +53,13 @@ public final class AnimatedPaletteGraphicView: UIView {
         applyConfiguration()
     }
 
+    public override var isHidden: Bool {
+        didSet { applyConfiguration() }
+    }
+
+    /// Whether the `MTKView` display link is stopped. Exposed for tests.
+    var isRenderingPaused: Bool { metalView.isPaused }
+
     private var shouldFreeze: Bool {
         !configuration.isAnimated
             || UIAccessibility.isReduceMotionEnabled
@@ -64,18 +69,34 @@ public final class AnimatedPaletteGraphicView: UIView {
     }
 
     private func applyConfiguration() {
+        let frozen = shouldFreeze
         renderer.update(
             labColors: configuration.resolveLABColors(from: palette),
             speed: Float(configuration.speed.multiplier),
-            frozen: shouldFreeze
+            frozen: frozen
         )
+        // A frozen gradient never changes, so the display link stops and the
+        // `MTKView` redraws the held frame only when asked to.
+        metalView.isPaused = frozen
+        metalView.enableSetNeedsDisplay = frozen
+        if frozen { metalView.setNeedsDisplay() }
     }
 
-    @objc private func refreshMotionState() { applyConfiguration() }
+    // `NSProcessInfoPowerStateDidChange` is posted off the main thread, so this
+    // observer stays nonisolated and hops to the main actor itself.
+    @objc private nonisolated func motionStateDidChange() {
+        Task { @MainActor [weak self] in self?.applyConfiguration() }
+    }
 
     public override func didMoveToWindow() {
         super.didMoveToWindow()
         applyConfiguration()   // pause when leaving the hierarchy, resume when re-added
+    }
+
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        // A paused `MTKView` does not redraw on its own after a resize.
+        if metalView.isPaused { metalView.setNeedsDisplay() }
     }
 }
 #endif

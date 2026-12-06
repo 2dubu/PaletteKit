@@ -9,47 +9,46 @@ All notable changes to PaletteKit are documented here.
   travels as 21 to 27 bytes, and `ImageMeshPlaceholder`, which shows it while
   the image loads. `ImageMesh.makeCGImage(width:height:)` renders it without
   SwiftUI.
-- `PaletteExtractor.paletteAndSwatches(from:options:)` returns a palette and
-  swatches from one decode of the image.
-- `PaletteError.invalidOptions`. `Palette`, `SwatchMap`, and
-  `ExtractionOptions` are `Hashable`.
+- `PaletteExtractor.paletteAndSwatches(from:configuration:)` returns a palette
+  and swatches from one read of the image.
+- `Palette`, `SwatchMap`, and `PaletteExtractor.Configuration` are `Hashable`.
 - `Examples/DeviceBench`, a command-line harness that measures extraction and
   image mesh fitting on a connected iPhone.
 
 ### Changed
-- `ExtractionOptions` is now `PaletteExtractor.Configuration`, passed as
-  `configuration:`. Its properties are named `maximumColorCount`,
-  `ignoresWhite`, and `minimumSaturation`, and `maximumPixelSize`, an optional
-  `Int`, replaces `downsample` and the `Downsample` type.
-  `PaletteError.invalidOptions` is `invalidConfiguration`, and the async views
-  take `extractionConfiguration`.
-- Color components are spelled out. `RGB` has `red`, `green`, and `blue`,
-  `HSL` has `hue`, `saturation`, and `lightness`, and `OKLCH` has `lightness`,
-  `chroma`, and `hue`, in the initializers as well as the properties.
-  `PaletteColor(r:g:b:population:proportion:)` is
-  `PaletteColor(red:green:blue:population:proportion:)`.
 - Palettes are clustered in OKLab by cutting where the squared error drops
   most, and each color is the mean of its pixels. Against 2.3.1, the color
   error to the source falls by about a quarter on the CQ100 and Kodak sets,
   neutral images stay neutral, and near-duplicate colors become rare.
 - Images are read at a longest edge of 256 pixels by default, and every pixel
-  is used. `Downsample.default` is now `.maxEdge(256)`.
-- Encoded images are decoded at a fraction of their size instead of through an
-  ImageIO thumbnail, and a HEIC file that stores a large enough thumbnail, as
-  iPhone photos do, is read from it. A default extraction of a 12 MP iPhone
-  HEIC takes 2 ms instead of 26 ms on an iPhone 18 Pro, and 5 ms instead of
-  42 ms on an iPhone 12 mini.
+  is used, instead of every tenth pixel of up to a million.
+- Encoded images are decoded at a fraction of their size, and a HEIC file that
+  stores a large enough thumbnail, as iPhone photos do, is read from it. A
+  default extraction of a 12 MP iPhone HEIC takes 2 ms instead of 26 ms on an
+  iPhone 18 Pro, and 5 ms instead of 42 ms on an iPhone 12 mini.
 - Translucent pixels contribute their own color instead of a darkened one,
   and the white filter sees that color.
 - Swatch roles are chosen from a fixed set of 32 clusters and no longer change
-  with `colorCount`.
-- `colorCount` accepts 1 through 256 in every method. Out-of-range options
-  throw `PaletteError.invalidOptions` instead of `decodingFailed`.
-- `dominantColor(from:options:)` returns a non-optional `PaletteColor`.
-- An image with no visible pixel throws `PaletteError.allPixelsFiltered`
-  instead of returning black.
+  with the number of palette colors.
 - Display P3 colors outside sRGB keep their hue and lightness and lose chroma,
   instead of clipping each channel.
+- `ExtractionOptions` is now `PaletteExtractor.Configuration`, passed as
+  `configuration:`. Its properties are named `maximumColorCount`,
+  `ignoresWhite`, and `minimumSaturation`, and `maximumPixelSize`, an optional
+  `Int`, replaces `downsample` and the `Downsample` type. The async views take
+  `extractionConfiguration`.
+- `maximumColorCount` accepts 1 through 256 in every method. A value outside
+  that range, or a `maximumPixelSize` that is not positive, throws the new
+  `PaletteError.invalidConfiguration` instead of being adjusted or reported as
+  `decodingFailed`.
+- `dominantColor(from:configuration:)` returns a non-optional `PaletteColor`.
+- An image with no visible pixel throws `PaletteError.allPixelsFiltered`
+  instead of returning black.
+- Color components are spelled out. `RGB` has `red`, `green`, and `blue`,
+  `HSL` has `hue`, `saturation`, and `lightness`, and `OKLCH` has `lightness`,
+  `chroma`, and `hue`, in the initializers as well as the properties.
+  `PaletteColor(r:g:b:population:proportion:)` is
+  `PaletteColor(red:green:blue:population:proportion:)`.
 - `SwatchStrategy`, `GradientDirection`, and `GrainStyle` no longer have
   `String` raw values or conform to `Identifiable`, and
   `GradientDirection.subtitle` is removed. Label the cases in your own code,
@@ -59,8 +58,8 @@ All notable changes to PaletteKit are documented here.
   replaces the two lookups.
 - `AsyncPaletteGraphicPhase.success` and `AsyncPaletteGraphicView.onSuccess`
   pass a `SwatchMap` that is no longer optional.
-- `PaletteCache.clear()` is `removeAll()`.
-- `PaletteGraphicView.snapshotImage(scale:)` is `makeImage(scale:)`.
+- `PaletteCache.clear()` is `removeAll()`, and
+  `PaletteGraphicView.snapshotImage(scale:)` is `makeImage(scale:)`.
 
 ### Fixed
 - EXIF orientations 6 and 8 no longer rotate the wrong way when an image is
@@ -87,19 +86,19 @@ All notable changes to PaletteKit are documented here.
   `Downsample.automatic`, and `FallbackStrategy.averageOnly`.
 - `Palette.colorSpaceUsed`, `Palette.timings`, and `ExtractionTimings`.
 - The `Quantizer` protocol and `MmcqQuantizer`.
+- The Metal quantizer: `QuantizerSelection.metal`, `MetalMmcqQuantizer`, and
+  `PaletteError.metalUnavailable`. Measured on an iPhone 18 Pro and an iPhone
+  12 mini, it was slower than the CPU for the pixel counts the default options
+  produce, and its results were identical.
 - Pipeline types that were public without being part of the intended API:
   `PixelLoader`, `PixelBuffer`, `PixelSampler`, `SampledPixels`,
   `PaletteBuilder`, `PixelTriplet`, `QuantizedColor`, `BatchConversion`, and
   `OKLCHConversion`. Read `PaletteColor.oklch` for OKLCH coordinates.
 - `PaletteError.cancelled` and `.unsupportedSource`, which were never thrown.
-- The Metal quantizer: `QuantizerSelection.metal`, `MetalMmcqQuantizer`, and
-  `PaletteError.metalUnavailable`. Measured on an iPhone 18 Pro and an iPhone
-  12 mini, it was slower than the CPU for the pixel counts the default options
-  produce, and its results were identical.
-- The experimental image-positioned mesh (`@_spi(SpatialPrototype)`), its demo
-  screen, and the comparison harness. `ImageMesh` replaces it.
 - `PaletteCache.entry(forKey:)` and `set(palette:swatches:forKey:)`. The async
   views never read entries stored through them.
+- The experimental image-positioned mesh (`@_spi(SpatialPrototype)`), its demo
+  screen, and the comparison harness. `ImageMesh` replaces it.
 
 ## 2.3.1
 

@@ -21,6 +21,11 @@ public enum Downsample: Sendable, Hashable {
     ///
     /// The limit must be positive. Limits below 64 are raised to 64, and an
     /// image is never enlarged.
+    ///
+    /// A HEIC file that stores a thumbnail at least this large, as iPhone
+    /// photos do, is read from that thumbnail, which is many times faster
+    /// than decoding the photo. Use ``disabled`` when the file's own
+    /// thumbnail must not be trusted.
     case maxEdge(Int)
 
     /// A longest edge of 256 pixels.

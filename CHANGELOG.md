@@ -13,11 +13,16 @@ All notable changes to PaletteKit are documented here.
   swatches from one decode of the image.
 - `PaletteError.invalidOptions`. `Palette`, `SwatchMap`, and
   `ExtractionOptions` are `Hashable`.
-
 - `Examples/DeviceBench`, a command-line harness that measures extraction and
   image mesh fitting on a connected iPhone.
 
 ### Changed
+- `ExtractionOptions` is now `PaletteExtractor.Configuration`, passed as
+  `configuration:`. Its properties are named `maximumColorCount`,
+  `ignoresWhite`, and `minimumSaturation`, and `maximumPixelSize`, an optional
+  `Int`, replaces `downsample` and the `Downsample` type.
+  `PaletteError.invalidOptions` is `invalidConfiguration`, and the async views
+  take `extractionConfiguration`.
 - Palettes are clustered in OKLab by cutting where the squared error drops
   most, and each color is the mean of its pixels. Against 2.3.1, the color
   error to the source falls by about a quarter on the CQ100 and Kodak sets,

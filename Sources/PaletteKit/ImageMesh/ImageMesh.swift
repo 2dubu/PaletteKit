@@ -74,7 +74,7 @@ public struct ImageMesh: Sendable, Hashable {
     ///   is cancelled.
     public init(fitting source: ImageSource, columns: Int = 4, rows: Int = 4) async throws {
         guard Self.supportedGridSizes.contains(columns), Self.supportedGridSizes.contains(rows) else {
-            throw PaletteError.invalidOptions(
+            throw PaletteError.invalidConfiguration(
                 reason: "An image mesh needs 2 to 6 columns and rows; got \(columns) by \(rows)."
             )
         }

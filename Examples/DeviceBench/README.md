@@ -77,8 +77,8 @@ time.
 
 - `environment`: hardware model, OS, core counts, memory, Low Power Mode,
   simulator flag, build configuration and PaletteKit version.
-- `extraction`: `PaletteExtractor.palette(from:options:)` on each encoded image
-  through `.data`. Configurations: the default options (longest edge 256), a
+- `extraction`: `PaletteExtractor.palette(from:configuration:)` on each encoded
+  image through `.data`. Configurations: the default (longest edge 256), a
   longest edge of 128, 512 and 1000, and no downsampling, the reference, which
   is skipped above 12 MP. Records hold the time around the call, the palette,
   its OKLab distance to the reference, and `task_vm_info.phys_footprint` before
@@ -92,7 +92,7 @@ time.
   size of 128, 256 and 1000, each also with `kCGImageSourceSubsampleFactor` 2, 4
   and 8, a full decode, and a full decode with each factor. Every result is
   drawn into a bitmap context so that deferred decoding is included.
-- `originals`: `PaletteExtractor.palette(from:)` with default options on each
+- `originals`: `PaletteExtractor.palette(from:)` with the default configuration on each
   file in `Fixtures/Originals/`, with the peak footprint.
 
 To add one, create a file in `Sources/Experiments/` with a type conforming to

@@ -10,8 +10,8 @@ public enum PaletteError: Error, Sendable, Equatable {
     /// No pixel passed the filters, or every pixel is fully transparent.
     case allPixelsFiltered
 
-    /// An option holds a value outside its documented range.
-    case invalidOptions(reason: String)
+    /// A configuration value or an argument is outside its documented range.
+    case invalidConfiguration(reason: String)
 }
 
 extension PaletteError: CustomStringConvertible {
@@ -22,9 +22,9 @@ extension PaletteError: CustomStringConvertible {
         case .imageEmpty:
             return "Image has no pixels to read."
         case .allPixelsFiltered:
-            return "All pixels were removed by filters (ignoreWhite, alpha, minSaturation)."
-        case .invalidOptions(let reason):
-            return "Invalid extraction options: \(reason)"
+            return "All pixels were removed by filters (ignoresWhite, alphaThreshold, minimumSaturation)."
+        case .invalidConfiguration(let reason):
+            return "Invalid configuration: \(reason)"
         }
     }
 }

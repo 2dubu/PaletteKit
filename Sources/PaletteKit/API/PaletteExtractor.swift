@@ -13,7 +13,7 @@ import Foundation
 /// let palette = try await extractor.palette(from: .url(imageURL))
 /// ```
 ///
-/// See ``ExtractionOptions`` for tunable parameters and
+/// See ``Configuration`` for tunable parameters and
 /// <doc:GettingStarted> for a runnable example.
 public struct PaletteExtractor: Sendable {
     /// Create a new extractor. Extractors are cheap: construct as needed.
@@ -27,28 +27,29 @@ public struct PaletteExtractor: Sendable {
     ///
     /// - Parameters:
     ///   - source: Where to read pixels from. See ``ImageSource``.
-    ///   - options: Color count, filters, and downsampling. See
-    ///     ``ExtractionOptions``.
-    /// - Throws: ``PaletteError`` for decoding failures, empty input, invalid
-    ///   options, or an image whose pixels are all filtered out.
+    ///   - configuration: Color count, filters, and downsampling. See
+    ///     ``Configuration``.
+    /// - Throws: ``PaletteError`` for decoding failures, empty input, an
+    ///   invalid configuration, or an image whose pixels are all filtered out.
     ///   `CancellationError` when the calling task is cancelled.
     public func palette(
         from source: ImageSource,
-        options: ExtractionOptions = .init()
+        configuration: Configuration = .init()
     ) async throws -> Palette {
-        try analyze(source, options: options).palette(colorCount: options.colorCount)
+        try analyze(source, configuration: configuration).palette(colorCount: configuration.maximumColorCount)
     }
 
     /// Returns the single most representative color.
     ///
-    /// This is the first color of ``palette(from:options:)`` for the same
-    /// options, so it depends on `colorCount`: a larger count divides broad
-    /// regions into more clusters before the largest one is chosen.
+    /// This is the first color of ``palette(from:configuration:)`` for the
+    /// same configuration, so it depends on `maximumColorCount`: a larger
+    /// count divides broad regions into more clusters before the largest one
+    /// is chosen.
     public func dominantColor(
         from source: ImageSource,
-        options: ExtractionOptions = .init()
+        configuration: Configuration = .init()
     ) async throws -> PaletteColor {
-        let palette = try await palette(from: source, options: options)
+        let palette = try await palette(from: source, configuration: configuration)
         guard let dominant = palette.dominant else { throw PaletteError.allPixelsFiltered }
         return dominant
     }
@@ -56,29 +57,29 @@ public struct PaletteExtractor: Sendable {
     /// Extract semantic swatches classified into six OKLCH-based roles.
     ///
     /// Roles are chosen from a fixed number of clusters, so the result does not
-    /// depend on `options.colorCount`. Roles that don't clear their lightness
+    /// depend on `maximumColorCount`. Roles that don't clear their lightness
     /// and chroma bands are `nil`.
     public func swatches(
         from source: ImageSource,
-        options: ExtractionOptions = .init()
+        configuration: Configuration = .init()
     ) async throws -> SwatchMap {
-        try analyze(source, options: options).swatches()
+        try analyze(source, configuration: configuration).swatches()
     }
 
     /// Extract a palette and semantic swatches from one decode of the image.
     ///
-    /// The results equal those of ``palette(from:options:)`` and
-    /// ``swatches(from:options:)``, without reading the image twice.
+    /// The results equal those of ``palette(from:configuration:)`` and
+    /// ``swatches(from:configuration:)``, without reading the image twice.
     public func paletteAndSwatches(
         from source: ImageSource,
-        options: ExtractionOptions = .init()
+        configuration: Configuration = .init()
     ) async throws -> (palette: Palette, swatches: SwatchMap) {
-        let analysis = try analyze(source, options: options)
-        return (analysis.palette(colorCount: options.colorCount), analysis.swatches())
+        let analysis = try analyze(source, configuration: configuration)
+        return (analysis.palette(colorCount: configuration.maximumColorCount), analysis.swatches())
     }
 
-    private func analyze(_ source: ImageSource, options: ExtractionOptions) throws -> ColorAnalysis {
-        let edgeLimit = try Self.validatedEdgeLimit(for: options)
+    private func analyze(_ source: ImageSource, configuration: Configuration) throws -> ColorAnalysis {
+        let edgeLimit = try Self.validatedEdgeLimit(for: configuration)
         try Task.checkCancellation()
 
         let signposter = PaletteKitLog.signposter
@@ -91,45 +92,40 @@ public struct PaletteExtractor: Sendable {
         try Task.checkCancellation()
 
         let histogram = try signposter.withIntervalSignpost("scan") {
-            try Self.histogram(of: image, options: options)
+            try Self.histogram(of: image, configuration: configuration)
         }
         try Task.checkCancellation()
 
         return ColorAnalysis(histogram: histogram, gamut: image.gamut)
     }
 
-    private static func validatedEdgeLimit(for options: ExtractionOptions) throws -> Int? {
-        guard (1...256).contains(options.colorCount) else {
-            throw PaletteError.invalidOptions(
-                reason: "colorCount must be between 1 and 256; got \(options.colorCount)."
+    private static func validatedEdgeLimit(for configuration: Configuration) throws -> Int? {
+        guard (1...256).contains(configuration.maximumColorCount) else {
+            throw PaletteError.invalidConfiguration(
+                reason: "maximumColorCount must be between 1 and 256; got \(configuration.maximumColorCount)."
             )
         }
-        switch options.downsample {
-        case .disabled:
-            return nil
-        case .maxEdge(let edge):
-            guard edge > 0 else {
-                throw PaletteError.invalidOptions(reason: "Downsample.maxEdge must be positive; got \(edge).")
-            }
-            return edge
+        if let size = configuration.maximumPixelSize, size <= 0 {
+            throw PaletteError.invalidConfiguration(reason: "maximumPixelSize must be positive; got \(size).")
         }
+        return configuration.maximumPixelSize
     }
 
     /// Reads the image with the requested filters, loosening them step by
-    /// step when they reject every pixel and the options allow it.
-    private static func histogram(of image: RasterImage, options: ExtractionOptions) throws -> ColorHistogram {
+    /// step when they reject every pixel and the configuration allows it.
+    private static func histogram(of image: RasterImage, configuration: Configuration) throws -> ColorHistogram {
         var filters = PixelFilters(
-            ignoreWhite: options.ignoreWhite,
-            whiteThreshold: options.whiteThreshold,
-            alphaThreshold: options.alphaThreshold,
-            minSaturation: options.minSaturation
+            ignoresWhite: configuration.ignoresWhite,
+            whiteThreshold: configuration.whiteThreshold,
+            alphaThreshold: configuration.alphaThreshold,
+            minimumSaturation: configuration.minimumSaturation
         )
         var histogram = ColorHistogram(image: image, filters: filters)
         guard histogram.pixelCount == 0 else { return histogram }
-        guard options.fallbackStrategy == .relax else { throw PaletteError.allPixelsFiltered }
+        guard configuration.fallbackStrategy == .relax else { throw PaletteError.allPixelsFiltered }
 
-        if filters.ignoreWhite {
-            filters.ignoreWhite = false
+        if filters.ignoresWhite {
+            filters.ignoresWhite = false
             histogram = ColorHistogram(image: image, filters: filters)
         }
         if histogram.pixelCount == 0 {

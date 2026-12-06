@@ -3,25 +3,25 @@ import Foundation
 import CryptoKit
 import SwiftUI
 
-/// Identifies a resolution attempt by image source + extraction options +
+/// Identifies a resolution attempt by image source + extraction configuration +
 /// optional caller-supplied cache key. Hashable for `.task(id:)` and for
 /// `PaletteCache` lookups.
 struct ResolutionContext: Hashable {
     let image: ImageSource
-    let options: ExtractionOptions
+    let configuration: PaletteExtractor.Configuration
     let cacheKey: AnyHashable?
 
-    init(image: ImageSource, options: ExtractionOptions, cacheKey: AnyHashable?) {
+    init(image: ImageSource, configuration: PaletteExtractor.Configuration, cacheKey: AnyHashable?) {
         self.image = image
-        self.options = options
+        self.configuration = configuration
         self.cacheKey = cacheKey
     }
 
-    /// A caller key supplements the source and extraction options.
+    /// A caller key supplements the source and extraction configuration.
     /// Digests and weak references avoid retaining source images in the cache.
     struct StorageKey: Hashable {
         let source: SourceIdentity
-        let options: ExtractionOptions
+        let configuration: PaletteExtractor.Configuration
         let caller: AnyHashable?
     }
 
@@ -56,11 +56,11 @@ struct ResolutionContext: Hashable {
         case .data(let data): source = .data(SHA256.hash(data: data))
         case .cgImage(let image): source = .cgImage(ImageIdentity(image))
         }
-        return StorageKey(source: source, options: options, caller: cacheKey)
+        return StorageKey(source: source, configuration: configuration, caller: cacheKey)
     }
 
     func hash(into hasher: inout Hasher) {
-        hasher.combine(options)
+        hasher.combine(configuration)
         hasher.combine(cacheKey)
         switch image {
         case .url(let url): hasher.combine(url.absoluteString)
@@ -70,7 +70,7 @@ struct ResolutionContext: Hashable {
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        guard lhs.options == rhs.options, lhs.cacheKey == rhs.cacheKey else {
+        guard lhs.configuration == rhs.configuration, lhs.cacheKey == rhs.cacheKey else {
             return false
         }
         switch (lhs.image, rhs.image) {
@@ -118,8 +118,8 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
 
     /// Produces the palette and swatches for a load. Tests replace it to
     /// control when and how an extraction finishes.
-    var extract: @Sendable (ImageSource, ExtractionOptions) async throws -> (palette: Palette, swatches: SwatchMap) = {
-        try await PaletteExtractor().paletteAndSwatches(from: $0, options: $1)
+    var extract: @Sendable (ImageSource, PaletteExtractor.Configuration) async throws -> (palette: Palette, swatches: SwatchMap) = {
+        try await PaletteExtractor().paletteAndSwatches(from: $0, configuration: $1)
     }
 
     private var task: Task<Void, Never>?
@@ -180,7 +180,7 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
         let onFailureCallback = onFailure
         task = Task { [weak self] in
             do {
-                let (palette, swatches) = try await extract(context.image, context.options)
+                let (palette, swatches) = try await extract(context.image, context.configuration)
                 try Task.checkCancellation()
                 guard let self else { return }
                 if let cache, let storageKey {

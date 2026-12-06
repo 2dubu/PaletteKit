@@ -114,7 +114,7 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
     /// parameter is `true` when the result came from ``PaletteCache``
     /// (synchronous resolution, no transition); `false` when newly
     /// extracted.
-    var onSuccess: ((Palette, SwatchMap?, _ fromCache: Bool) -> Void)?
+    var onSuccess: ((Palette, SwatchMap, _ fromCache: Bool) -> Void)?
 
     /// Produces the palette and swatches for a load. Tests replace it to
     /// control when and how an extraction finishes.

@@ -21,13 +21,13 @@ struct PublicGraphicInitializationTests {
 
         let basicView = PaletteGraphicView(palette: palette)
         basicView.frame.size = size
-        #expect(basicView.snapshotImage(scale: 1) != nil)
+        #expect(basicView.makeImage(scale: 1) != nil)
         let view = PaletteGraphicView(palette: palette, configuration: configuration)
         view.frame.size = size
         let explicitView = PaletteGraphicView(palette: palette, swatches: nil, configuration: configuration)
         explicitView.frame.size = size
-        let snapshot = try #require(view.snapshotImage(scale: 1)?.pngData())
-        #expect(snapshot == explicitView.snapshotImage(scale: 1)?.pngData())
+        let snapshot = try #require(view.makeImage(scale: 1)?.pngData())
+        #expect(snapshot == explicitView.makeImage(scale: 1)?.pngData())
         #expect(snapshot == image)
     }
 }

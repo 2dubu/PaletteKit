@@ -54,6 +54,9 @@ All notable changes to PaletteKit are documented here.
   `String` raw values or conform to `Identifiable`, and
   `GradientDirection.subtitle` is removed. Label the cases in your own code,
   where the text can be localized.
+- `Swatch.titleTextColor` and `bodyTextColor`, which always held the same
+  color, are one property, `textColor`, and `SwatchMap.textColor(for:fallback:)`
+  replaces the two lookups.
 
 ### Fixed
 - EXIF orientations 6 and 8 no longer rotate the wrong way when an image is

@@ -2,17 +2,11 @@
 import Testing
 @testable import PaletteKit
 
-@Suite("SwatchMap.color/titleTextColor/bodyTextColor (for:fallback:)")
+@Suite("SwatchMap.color/textColor (for:fallback:)")
 struct SwatchMapLookupTests {
     private static func makeSwatch(role: SwatchRole,
                                    red: UInt8, green: UInt8, blue: UInt8) -> Swatch {
-        let color = PaletteColor(red: red, green: green, blue: blue)
-        return Swatch(
-            color: color,
-            role: role,
-            titleTextColor: .white,
-            bodyTextColor: .black
-        )
+        Swatch(color: PaletteColor(red: red, green: green, blue: blue), role: role)
     }
 
     private static func fullMap() -> SwatchMap {
@@ -56,32 +50,19 @@ struct SwatchMapLookupTests {
         }
     }
 
-    @Test("titleTextColor(for:fallback:) returns the swatch's title color when present")
-    func titleColorPresent() {
+    @Test("textColor(for:fallback:) returns the text color of the role's swatch")
+    func textColorPresent() {
         let map = Self.fullMap()
-        let result = map.titleTextColor(for: .vibrant, fallback: .black)
-        #expect(result.rgb == RGB(red: 255, green: 255, blue: 255))
+        // White on the dark swatch and black on the light one.
+        #expect(map.textColor(for: .darkMuted, fallback: .black).rgb == RGB(red: 255, green: 255, blue: 255))
+        #expect(map.textColor(for: .lightMuted, fallback: .white).rgb == RGB(red: 0, green: 0, blue: 0))
     }
 
-    @Test("titleTextColor(for:fallback:) returns fallback when role is absent")
-    func titleColorAbsent() {
+    @Test("textColor(for:fallback:) returns fallback when role is absent")
+    func textColorAbsent() {
         let map = SwatchMap()
-        let result = map.titleTextColor(for: .darkMuted, fallback: .black)
-        #expect(result.rgb == RGB(red: 0, green: 0, blue: 0))
-    }
-
-    @Test("bodyTextColor(for:fallback:) returns the swatch's body color when present")
-    func bodyColorPresent() {
-        let map = Self.fullMap()
-        let result = map.bodyTextColor(for: .vibrant, fallback: .white)
-        #expect(result.rgb == RGB(red: 0, green: 0, blue: 0))
-    }
-
-    @Test("bodyTextColor(for:fallback:) returns fallback when role is absent")
-    func bodyColorAbsent() {
-        let map = SwatchMap()
-        let result = map.bodyTextColor(for: .lightMuted, fallback: .white)
-        #expect(result.rgb == RGB(red: 255, green: 255, blue: 255))
+        #expect(map.textColor(for: .darkMuted, fallback: .black).rgb == RGB(red: 0, green: 0, blue: 0))
+        #expect(map.textColor(for: .lightMuted, fallback: .white).rgb == RGB(red: 255, green: 255, blue: 255))
     }
 }
 
@@ -89,41 +70,33 @@ struct SwatchMapLookupTests {
 struct OptionalSwatchMapLookupTests {
     private static func makeSwatch(role: SwatchRole,
                                    red: UInt8, green: UInt8, blue: UInt8) -> Swatch {
-        let color = PaletteColor(red: red, green: green, blue: blue)
-        return Swatch(
-            color: color,
-            role: role,
-            titleTextColor: .white,
-            bodyTextColor: .black
-        )
+        Swatch(color: PaletteColor(red: red, green: green, blue: blue), role: role)
     }
 
     private static func mapWithVibrantOnly() -> SwatchMap {
-        SwatchMap(vibrant: makeSwatch(role: .vibrant, red: 200, green: 80, blue: 40))
+        SwatchMap(vibrant: makeSwatch(role: .vibrant, red: 160, green: 30, blue: 30))
     }
 
     @Test("nil SwatchMap returns fallback for every property")
     func nilMap() {
         let map: SwatchMap? = nil
         #expect(map.color(for: .vibrant, fallback: .black).rgb == RGB(red: 0, green: 0, blue: 0))
-        #expect(map.titleTextColor(for: .vibrant, fallback: .black).rgb == RGB(red: 0, green: 0, blue: 0))
-        #expect(map.bodyTextColor(for: .vibrant, fallback: .white).rgb == RGB(red: 255, green: 255, blue: 255))
+        #expect(map.textColor(for: .vibrant, fallback: .black).rgb == RGB(red: 0, green: 0, blue: 0))
     }
 
     @Test("non-nil SwatchMap with absent role returns fallback")
     func absentRole() {
         let map: SwatchMap? = Self.mapWithVibrantOnly()
         #expect(map.color(for: .muted, fallback: .black).rgb == RGB(red: 0, green: 0, blue: 0))
-        #expect(map.titleTextColor(for: .darkMuted, fallback: .black).rgb == RGB(red: 0, green: 0, blue: 0))
-        #expect(map.bodyTextColor(for: .lightVibrant, fallback: .white).rgb == RGB(red: 255, green: 255, blue: 255))
+        #expect(map.textColor(for: .darkMuted, fallback: .black).rgb == RGB(red: 0, green: 0, blue: 0))
     }
 
     @Test("non-nil SwatchMap with present role returns swatch property")
     func presentRole() {
         let map: SwatchMap? = Self.mapWithVibrantOnly()
-        #expect(map.color(for: .vibrant, fallback: .black).rgb == RGB(red: 200, green: 80, blue: 40))
-        #expect(map.titleTextColor(for: .vibrant, fallback: .black).rgb == RGB(red: 255, green: 255, blue: 255))
-        #expect(map.bodyTextColor(for: .vibrant, fallback: .white).rgb == RGB(red: 0, green: 0, blue: 0))
+        #expect(map.color(for: .vibrant, fallback: .black).rgb == RGB(red: 160, green: 30, blue: 30))
+        // The swatch is dark, so its text color is white, not the fallback.
+        #expect(map.textColor(for: .vibrant, fallback: .black).rgb == RGB(red: 255, green: 255, blue: 255))
     }
 }
 #endif

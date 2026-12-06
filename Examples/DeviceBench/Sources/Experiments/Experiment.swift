@@ -21,7 +21,7 @@ enum ExperimentRegistry {
     static let all: [any Experiment] = [
         EnvironmentExperiment(),
         ExtractionExperiment(),
-        ImageMeshExperiment(),
+        ThumbnailMeshExperiment(),
         DecodeExperiment(),
         OriginalsExperiment(),
     ]

@@ -6,10 +6,10 @@ import UniformTypeIdentifiers
 import simd
 @testable import PaletteKit
 
-@Suite("ImageMesh")
-struct ImageMeshTests {
+@Suite("ThumbnailMesh")
+struct ThumbnailMeshTests {
     /// A mesh with uneven lines and distinct colors.
-    private static let reference = ImageMesh(
+    private static let reference = ThumbnailMesh(
         columnSteps: [0, 4, 11, 16],
         rowSteps: [0, 6, 10, 16],
         colorLevels: (0..<16).map { (index: Int) -> SIMD3<UInt8> in
@@ -18,9 +18,9 @@ struct ImageMeshTests {
     )
 
     /// The reference mesh rendered into an image a fit can be run against.
-    private static func rendered(_ mesh: ImageMesh, width: Int = 96, height: Int = 64) -> RasterImage {
+    private static func rendered(_ mesh: ThumbnailMesh, width: Int = 96, height: Int = 64) -> RasterImage {
         RasterImage(
-            pixels: ImageMeshRasterizer.render(mesh, width: width, height: height),
+            pixels: ThumbnailMeshRasterizer.render(mesh, width: width, height: height),
             width: width,
             height: height,
             gamut: .sRGB
@@ -52,7 +52,7 @@ struct ImageMeshTests {
     func recoversColors() {
         let image = Self.rendered(Self.reference)
 
-        let colors = ImageMeshFitter.colors(
+        let colors = ThumbnailMeshFitter.colors(
             for: image,
             columnSteps: Self.reference.columnSteps,
             rowSteps: Self.reference.rowSteps
@@ -70,14 +70,16 @@ struct ImageMeshTests {
     func findsGridLines() {
         let image = Self.rendered(Self.reference)
 
-        let fitted = ImageMeshFitter.fit(image, columns: 4, rows: 4)
+        let fitted = ThumbnailMeshFitter.fit(image, columns: 4, rows: 4)
 
         // Evenly spaced lines leave a clearly larger error on this image.
-        let evenSteps = ImageMeshFitter.initialSteps(count: 4)
-        let uniform = ImageMesh(
+        let evenSteps = ThumbnailMeshFitter.initialSteps(count: 4)
+        let uniform = ThumbnailMesh(
             columnSteps: evenSteps,
             rowSteps: evenSteps,
-            colorLevels: Self.levels(ImageMeshFitter.colors(for: image, columnSteps: evenSteps, rowSteps: evenSteps))
+            colorLevels: Self.levels(
+                ThumbnailMeshFitter.colors(for: image, columnSteps: evenSteps, rowSteps: evenSteps)
+            )
         )
         let fittedError = Self.meanSquaredError(Self.rendered(fitted), image)
         let uniformError = Self.meanSquaredError(Self.rendered(uniform), image)
@@ -91,21 +93,21 @@ struct ImageMeshTests {
     func gridLineSpacing(columns: Int, rows: Int) throws {
         let photo = try ImageRasterizer().rasterize(.cgImage(TestImage.photoLike()), maxEdge: 96, gamut: .sRGB)
 
-        let mesh = ImageMeshFitter.fit(photo, columns: columns, rows: rows)
+        let mesh = ThumbnailMeshFitter.fit(photo, columns: columns, rows: rows)
 
         #expect(mesh.columns == columns && mesh.rows == rows)
         #expect(mesh.colors.count == columns * rows)
         for steps in [mesh.columnSteps, mesh.rowSteps] {
             #expect(steps.first == 0 && steps.last == 16)
             let gaps: [Int] = zip(steps, steps.dropFirst()).map { Int($1) - Int($0) }
-            #expect(gaps.allSatisfy { $0 >= ImageMeshFitter.minimumGap })
+            #expect(gaps.allSatisfy { $0 >= ThumbnailMeshFitter.minimumGap })
         }
     }
 
     @Test("a fitted mesh is closer to the image than local averages at the same points")
     func beatsLocalAverages() throws {
         let photo = try ImageRasterizer().rasterize(.cgImage(TestImage.photoLike()), maxEdge: 96, gamut: .sRGB)
-        let steps = ImageMeshFitter.initialSteps(count: 4)
+        let steps = ThumbnailMeshFitter.initialSteps(count: 4)
 
         // The earlier prototype colored each point with the mean of the
         // pixels around it.
@@ -129,8 +131,8 @@ struct ImageMeshTests {
                 averages.append(sum / count / 255)
             }
         }
-        let averaged = ImageMesh(columnSteps: steps, rowSteps: steps, colorLevels: Self.levels(averages))
-        let fitted = ImageMeshFitter.fit(photo, columns: 4, rows: 4)
+        let averaged = ThumbnailMesh(columnSteps: steps, rowSteps: steps, colorLevels: Self.levels(averages))
+        let fitted = ThumbnailMeshFitter.fit(photo, columns: 4, rows: 4)
 
         let averagedError = Self.meanSquaredError(Self.rendered(averaged, width: photo.width, height: photo.height), photo)
         let fittedError = Self.meanSquaredError(Self.rendered(fitted, width: photo.width, height: photo.height), photo)
@@ -140,7 +142,7 @@ struct ImageMeshTests {
 
     @Test("a solid image yields one color everywhere")
     func solidImage() async throws {
-        let mesh = try await ImageMesh(fitting: .cgImage(TestImage.solid((255, 136, 0), width: 40, height: 30)))
+        let mesh = try await ThumbnailMesh(fitting: .cgImage(TestImage.solid((255, 136, 0), width: 40, height: 30)))
 
         #expect(mesh.colors == Array(repeating: RGB(red: 255, green: 136, blue: 0), count: 16))
         #expect(mesh.columnPositions.first == 0 && mesh.columnPositions.last == 1)
@@ -150,7 +152,7 @@ struct ImageMeshTests {
     func tinyImage() async throws {
         let image = TestImage.make(width: 2, height: 1) { x, _ in x == 0 ? [255, 0, 0, 255] : [0, 0, 255, 255] }
 
-        let mesh = try await ImageMesh(fitting: .cgImage(image), columns: 4, rows: 3)
+        let mesh = try await ThumbnailMesh(fitting: .cgImage(image), columns: 4, rows: 3)
 
         #expect(mesh.colors.allSatisfy { $0.green < 60 })
         #expect(mesh.colors[0].red > 200 && mesh.colors[3].blue > 200)
@@ -160,7 +162,7 @@ struct ImageMeshTests {
     func transparency() async throws {
         let image = TestImage.make(width: 32, height: 32) { _, _ in [0, 0, 0, 0] }
 
-        let mesh = try await ImageMesh(fitting: .cgImage(image))
+        let mesh = try await ThumbnailMesh(fitting: .cgImage(image))
 
         #expect(mesh.colors.allSatisfy { $0 == RGB(red: 255, green: 255, blue: 255) })
     }
@@ -171,7 +173,7 @@ struct ImageMeshTests {
         let stored = TestImage.make(width: 40, height: 40) { _, y in y < 20 ? [255, 0, 0, 255] : [0, 0, 255, 255] }
         let data = try TestImage.encode(stored, as: .tiff, orientation: 3)
 
-        let mesh = try await ImageMesh(fitting: .data(data))
+        let mesh = try await ThumbnailMesh(fitting: .data(data))
 
         #expect(mesh.colors[0].blue > 200 && mesh.colors[0].red < 60)
         #expect(mesh.colors[15].red > 200 && mesh.colors[15].blue < 60)
@@ -180,7 +182,7 @@ struct ImageMeshTests {
     @Test("grid sizes outside the supported range are rejected", arguments: [(1, 4), (4, 7), (0, 0)])
     func invalidGridSize(columns: Int, rows: Int) async {
         await #expect {
-            _ = try await ImageMesh(fitting: .cgImage(TestImage.solid((1, 2, 3))), columns: columns, rows: rows)
+            _ = try await ThumbnailMesh(fitting: .cgImage(TestImage.solid((1, 2, 3))), columns: columns, rows: rows)
         } throws: { error in
             guard case PaletteError.invalidConfiguration = error else { return false }
             return true
@@ -194,25 +196,25 @@ struct ImageMeshTests {
     ])
     func dataRoundTrip(columns: Int, rows: Int, byteCount: Int) throws {
         let photo = try ImageRasterizer().rasterize(.cgImage(TestImage.photoLike()), maxEdge: 96, gamut: .sRGB)
-        let mesh = ImageMeshFitter.fit(photo, columns: columns, rows: rows)
+        let mesh = ThumbnailMeshFitter.fit(photo, columns: columns, rows: rows)
 
         #expect(mesh.data.count == byteCount)
-        #expect(ImageMesh(data: mesh.data) == mesh)
+        #expect(ThumbnailMesh(data: mesh.data) == mesh)
     }
 
     @Test("malformed data is rejected")
     func malformedData() {
         var bytes = [UInt8](Self.reference.data)
-        #expect(ImageMesh(data: Data()) == nil)
-        #expect(ImageMesh(data: Data(bytes.dropLast())) == nil)
-        #expect(ImageMesh(data: Data(bytes + [0])) == nil)
+        #expect(ThumbnailMesh(data: Data()) == nil)
+        #expect(ThumbnailMesh(data: Data(bytes.dropLast())) == nil)
+        #expect(ThumbnailMesh(data: Data(bytes + [0])) == nil)
         // An unknown format version.
-        #expect(ImageMesh(data: Data([bytes[0] | 0b0100_0000] + bytes.dropFirst())) == nil)
+        #expect(ThumbnailMesh(data: Data([bytes[0] | 0b0100_0000] + bytes.dropFirst())) == nil)
         // A grid of seven columns.
-        #expect(ImageMesh(data: Data([0b0010_1010] + bytes.dropFirst())) == nil)
+        #expect(ThumbnailMesh(data: Data([0b0010_1010] + bytes.dropFirst())) == nil)
         // Grid lines out of order: the first inner column line after the second.
         bytes[1] = 0xB4
-        #expect(ImageMesh(data: Data(bytes)) == nil)
+        #expect(ThumbnailMesh(data: Data(bytes)) == nil)
     }
 
     @Test("JSON carries the mesh as Base64")
@@ -220,9 +222,9 @@ struct ImageMeshTests {
         let json = try JSONEncoder().encode([Self.reference])
 
         #expect(String(decoding: json, as: UTF8.self) == "[\"\(Self.reference.data.base64EncodedString())\"]")
-        #expect(try JSONDecoder().decode([ImageMesh].self, from: json) == [Self.reference])
+        #expect(try JSONDecoder().decode([ThumbnailMesh].self, from: json) == [Self.reference])
         #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode([ImageMesh].self, from: Data("[\"AAAA\"]".utf8))
+            try JSONDecoder().decode([ThumbnailMesh].self, from: Data("[\"AAAA\"]".utf8))
         }
     }
 
@@ -252,9 +254,9 @@ struct ImageMeshTests {
         guard #available(iOS 18, macOS 15, *) else { return }
         let width = 192, height = 128
         let photo = try ImageRasterizer().rasterize(.cgImage(TestImage.photoLike()), maxEdge: 96, gamut: .sRGB)
-        let mesh = ImageMeshFitter.fit(photo, columns: 4, rows: 4)
+        let mesh = ThumbnailMeshFitter.fit(photo, columns: 4, rows: 4)
 
-        let renderer = ImageRenderer(content: ImageMeshPlaceholder(mesh).frame(width: 192, height: 128))
+        let renderer = ImageRenderer(content: ThumbnailMeshGraphic(mesh).frame(width: 192, height: 128))
         renderer.scale = 1
         let drawn = try ImageRasterizer().rasterize(.cgImage(try #require(renderer.cgImage)), maxEdge: nil, gamut: .sRGB)
         let expected = Self.rendered(mesh, width: width, height: height)
@@ -263,5 +265,18 @@ struct ImageMeshTests {
         // SwiftUI's smooth blending stays within about two levels of the
         // curve the fit assumes for a mesh fitted to an image.
         #expect(Self.meanSquaredError(drawn, expected).squareRoot() < 2)
+    }
+
+    // MARK: - Earlier names
+
+    // The deprecated aliases are removed in PaletteKit 4, and this test with them.
+
+    @MainActor
+    @available(*, deprecated)
+    @Test("the names used in 3.0.0 still compile")
+    func earlierNames() async throws {
+        let mesh: ImageMesh = try await ImageMesh(fitting: .cgImage(TestImage.solid((10, 20, 30))))
+        _ = ImageMeshPlaceholder(mesh)
+        #expect(ThumbnailMesh(data: mesh.data) == mesh)
     }
 }

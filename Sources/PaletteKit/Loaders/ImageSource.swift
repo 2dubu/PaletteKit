@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// An image for ``PaletteExtractor`` or ``ImageMesh`` to read.
+/// An image for ``PaletteExtractor`` or ``ThumbnailMesh`` to read.
 ///
 /// Use ``cgImage(_:)`` for an image that is already decoded, ``data(_:)`` for
 /// encoded bytes, and ``url(_:)`` for an image file on disk. PaletteKit does

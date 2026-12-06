@@ -1,7 +1,7 @@
 import Foundation
 
-/// An error thrown while extracting colors from an image or fitting an
-/// ``ImageMesh`` to it.
+/// An error thrown while extracting colors from an image or fitting a
+/// ``ThumbnailMesh`` to it.
 public enum PaletteError: Error, Sendable, Equatable {
     /// The image could not be read or decoded.
     case decodingFailed(reason: String)

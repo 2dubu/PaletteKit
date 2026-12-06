@@ -5,7 +5,7 @@ Update code written for PaletteKit 2 and know which results change.
 ## Overview
 
 Version 3 replaces the way colors are grouped, reads images faster, and adds
-``ImageMesh``. It also renames the extraction settings and removes options
+``ThumbnailMesh``. It also renames the extraction settings and removes options
 that no longer have a job. Most projects need the renames in the first table
 and nothing else.
 

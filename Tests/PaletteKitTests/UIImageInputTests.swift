@@ -8,7 +8,8 @@ import UIKit
 struct UIImageInputTests {
     /// Red, green, blue and yellow quadrants in reading order.
     private static func quadrants() -> CGImage {
-        let width = 64, height = 32
+        let width = 64
+        let height = 32
         return TestImage.make(width: width, height: height) { x, y in
             switch (x < width / 2, y < height / 2) {
             case (true, true): return [255, 0, 0, 255]
@@ -94,8 +95,8 @@ struct UIImageInputTests {
         let image = UIImage(cgImage: Self.quadrants(), scale: 1, orientation: orientation)
         let reference = try Self.drawnByUIKit(image)
 
-        let mesh = try await ImageMesh(fitting: image)
-        let expected = try await ImageMesh(fitting: .cgImage(reference))
+        let mesh = try await ThumbnailMesh(fitting: image)
+        let expected = try await ThumbnailMesh(fitting: .cgImage(reference))
 
         let corners = [0, mesh.columns - 1, mesh.colors.count - mesh.columns, mesh.colors.count - 1]
         for index in corners {

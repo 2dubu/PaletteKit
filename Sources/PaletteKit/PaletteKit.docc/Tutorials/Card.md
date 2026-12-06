@@ -146,7 +146,7 @@ is 2 by 2, `.standard` is 3 by 3, and `.rich` is 4 by 4. Larger grids look
 smoother and need a palette with more distinct colors.
 
 A ``PaletteMeshGraphic`` is a picture of a palette. To draw a picture of the
-image itself as a placeholder, see <doc:ImageMeshPlaceholders>.
+image itself as a placeholder, see <doc:ImagePlaceholders>.
 
 For a static `UIImage` (sharing, caching), call
 ``PaletteMeshGraphic/makeImage(size:scale:)``:

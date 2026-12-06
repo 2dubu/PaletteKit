@@ -1,7 +1,7 @@
 #if canImport(UIKit)
 import UIKit
 
-extension ImageMesh {
+extension ThumbnailMesh {
     /// Fits a mesh to a `UIImage`.
     ///
     /// The image is read with its orientation applied, so a photo taken in

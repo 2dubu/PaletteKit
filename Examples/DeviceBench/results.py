@@ -217,7 +217,7 @@ def summarize_extraction(records):
         ))
 
 
-def summarize_imagemesh(records):
+def summarize_thumbnailmesh(records):
     records = [record for record in records if "fit_ms" in record]
     if not records:
         return
@@ -227,7 +227,7 @@ def summarize_imagemesh(records):
         if record["grid"] not in grids:
             grids.append(record["grid"])
     images = len({record["image"] for record in records})
-    print(f"\nImageMesh: median fit ms including decoding, mean over {images} image(s)")
+    print(f"\nThumbnailMesh: median fit ms including decoding, mean over {images} image(s)")
     rows = []
     for grid in grids:
         row = [f"{grid} ({mean(record['data_bytes'] for record in records if record['grid'] == grid):.0f} B)"]
@@ -317,7 +317,8 @@ def summary(path):
         )
 
     summarize_extraction(by_experiment.get("extraction", []))
-    summarize_imagemesh(by_experiment.get("imagemesh", []))
+    # Runs recorded before the rename name the experiment "imagemesh".
+    summarize_thumbnailmesh(by_experiment.get("thumbnailmesh", []) + by_experiment.get("imagemesh", []))
     summarize_decode(by_experiment.get("decode", []))
     summarize_originals(by_experiment.get("originals", []))
 

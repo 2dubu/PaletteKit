@@ -24,11 +24,11 @@ for color in palette {
 let accent = swatches.color(for: .vibrant, fallback: palette.dominant ?? .black)
 ```
 
-``ImageMesh`` fits a small mesh gradient to an image. It travels as 21 to 27
-bytes and ``ImageMeshPlaceholder`` draws it while the image loads:
+``ThumbnailMesh`` fits a small mesh gradient to an image. It travels as 21 to 27
+bytes and ``ThumbnailMeshGraphic`` draws it while the image loads:
 
 ```swift
-let mesh = try await ImageMesh(fitting: .url(fileURL))
+let mesh = try await ThumbnailMesh(fitting: .url(fileURL))
 let bytes = mesh.data   // 27 bytes
 ```
 
@@ -36,8 +36,8 @@ PaletteKit also draws graphics from a palette: a gradient with film grain
 (``PaletteGraphic``), a mesh gradient (``PaletteMeshGraphic``), and a slowly
 moving gradient (``AnimatedPaletteGraphic``).
 
-Extraction and ``ImageMesh`` run on iOS 17 and macOS 14 and later. The graphic
-views need UIKit.
+Extraction, ``ThumbnailMesh``, and ``ThumbnailMeshGraphic`` run on iOS 17 and
+macOS 14 and later. The palette graphic views need UIKit.
 
 ## Topics
 
@@ -73,9 +73,9 @@ views need UIKit.
 
 ### Image placeholders
 
-- <doc:ImageMeshPlaceholders>
-- ``ImageMesh``
-- ``ImageMeshPlaceholder``
+- <doc:ImagePlaceholders>
+- ``ThumbnailMesh``
+- ``ThumbnailMeshGraphic``
 
 ### Palette graphics
 

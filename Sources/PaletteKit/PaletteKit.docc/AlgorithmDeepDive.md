@@ -85,15 +85,15 @@ and a role that loses a color to another takes its next best.
 The six roles come from Android's Palette library, and scoring them in OKLCH
 follows color-thief.
 
-## Fitting an image mesh
+## Fitting a thumbnail mesh
 
-``ImageMesh`` solves a different problem with related tools. A mesh gradient
+``ThumbnailMesh`` solves a different problem with related tools. A mesh gradient
 on a grid of straight lines draws each pixel as a weighted sum of the control
 colors, and the weights depend only on where the grid lines are. For fixed
 lines, the control colors that make the gradient closest to the image are the
 solution of a linear least-squares problem. The fit alternates between the two
 axes: it holds one axis in place, tries every arrangement of lines on the
-other, and keeps the best. See <doc:ImageMeshPlaceholders>.
+other, and keeps the best. See <doc:ImagePlaceholders>.
 
 ## References
 

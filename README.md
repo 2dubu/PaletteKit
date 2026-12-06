@@ -45,7 +45,7 @@ placeholder while an image loads.
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/2dubu/PaletteKit", from: "2.3.1"),
+    .package(url: "https://github.com/2dubu/PaletteKit", from: "3.0.0"),
 ]
 ```
 

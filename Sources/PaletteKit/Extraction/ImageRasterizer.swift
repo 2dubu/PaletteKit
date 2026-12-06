@@ -40,6 +40,18 @@ struct ImageRasterizer: Sendable {
         }
     }
 
+    /// Rasterizes an image that is already decoded and is displayed with the
+    /// given orientation, as a `UIImage` is.
+    func rasterize(
+        _ image: CGImage,
+        orientation: CGImagePropertyOrientation,
+        maxEdge: Int?,
+        gamut: RasterGamut? = nil
+    ) throws -> RasterImage {
+        let edgeLimit = maxEdge.map { max($0, Self.minimumEdgeLimit) }
+        return try draw(image, orientation: orientation, edgeLimit: edgeLimit, gamut: gamut)
+    }
+
     private func decode(
         _ imageSource: CGImageSource,
         edgeLimit: Int?,

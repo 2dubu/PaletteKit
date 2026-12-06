@@ -9,10 +9,10 @@ analysis, so the choice is about what your interface needs, not about cost.
 
 | You need | Call | Returns |
 | --- | --- | --- |
-| One color that stands for the image | ``PaletteExtractor/dominantColor(from:configuration:)`` | ``PaletteColor`` |
-| The image's colors, most common first | ``PaletteExtractor/palette(from:configuration:)`` | ``Palette`` |
-| A color for a role, such as an accent or a dark background | ``PaletteExtractor/swatches(from:configuration:)`` | ``SwatchMap`` |
-| A palette and swatches together | ``PaletteExtractor/paletteAndSwatches(from:configuration:)`` | Both, from one read of the image |
+| One color that stands for the image | ``PaletteExtractor/dominantColor(from:configuration:)-(ImageSource,_)`` | ``PaletteColor`` |
+| The image's colors, most common first | ``PaletteExtractor/palette(from:configuration:)-(ImageSource,_)`` | ``Palette`` |
+| A color for a role, such as an accent or a dark background | ``PaletteExtractor/swatches(from:configuration:)-(ImageSource,_)`` | ``SwatchMap`` |
+| A palette and swatches together | ``PaletteExtractor/paletteAndSwatches(from:configuration:)-(ImageSource,_)`` | Both, from one read of the image |
 
 ## The dominant color
 
@@ -81,7 +81,7 @@ change with ``PaletteExtractor/Configuration/maximumColorCount``.
 
 ## Both at once
 
-``PaletteExtractor/paletteAndSwatches(from:configuration:)`` returns the same
+``PaletteExtractor/paletteAndSwatches(from:configuration:)-(ImageSource,_)`` returns the same
 values as the two separate calls and reads the image once:
 
 ```swift

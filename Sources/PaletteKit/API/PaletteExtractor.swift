@@ -40,7 +40,7 @@ public struct PaletteExtractor: Sendable {
 
     /// Extracts the single most common color.
     ///
-    /// This is the first color of ``palette(from:configuration:)`` for the
+    /// This is the first color of ``palette(from:configuration:)-(ImageSource,_)`` for the
     /// same configuration, so it depends on `maximumColorCount`: a larger
     /// count divides broad regions into more clusters before the largest one
     /// is chosen.
@@ -67,8 +67,8 @@ public struct PaletteExtractor: Sendable {
 
     /// Extracts a palette and swatches while reading the image once.
     ///
-    /// The results equal those of ``palette(from:configuration:)`` and
-    /// ``swatches(from:configuration:)``, without reading the image twice.
+    /// The results equal those of ``palette(from:configuration:)-(ImageSource,_)`` and
+    /// ``swatches(from:configuration:)-(ImageSource,_)``, without reading the image twice.
     public func paletteAndSwatches(
         from source: ImageSource,
         configuration: Configuration = .init()
@@ -78,6 +78,17 @@ public struct PaletteExtractor: Sendable {
     }
 
     private func analyze(_ source: ImageSource, configuration: Configuration) throws -> ColorAnalysis {
+        try analyze(configuration: configuration) { edgeLimit in
+            try ImageRasterizer().rasterize(source, maxEdge: edgeLimit)
+        }
+    }
+
+    /// Reads an image through `rasterize`, which receives the longest edge
+    /// to reduce it to, and gathers its colors.
+    func analyze(
+        configuration: Configuration,
+        rasterize: (_ edgeLimit: Int?) throws -> RasterImage
+    ) throws -> ColorAnalysis {
         let edgeLimit = try Self.validatedEdgeLimit(for: configuration)
         try Task.checkCancellation()
 
@@ -86,7 +97,7 @@ public struct PaletteExtractor: Sendable {
         defer { signposter.endInterval("extract", state) }
 
         let image = try signposter.withIntervalSignpost("decode") {
-            try ImageRasterizer().rasterize(source, maxEdge: edgeLimit)
+            try rasterize(edgeLimit)
         }
         try Task.checkCancellation()
 

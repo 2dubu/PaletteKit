@@ -3,7 +3,7 @@ import Foundation
 /// The colors extracted from an image, ordered from the most common to the
 /// least.
 ///
-/// ``PaletteExtractor/palette(from:configuration:)`` returns a palette. Read
+/// ``PaletteExtractor/palette(from:configuration:)-(ImageSource,_)`` returns a palette. Read
 /// ``dominant`` for the most common color, or iterate the palette like any
 /// `Collection` of ``PaletteColor``.
 public struct Palette: Sendable, Hashable {

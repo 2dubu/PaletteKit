@@ -2,7 +2,7 @@ import Foundation
 
 /// Chooses a color for each ``SwatchRole`` from a palette.
 ///
-/// ``PaletteExtractor/swatches(from:configuration:)`` classifies a fixed set
+/// ``PaletteExtractor/swatches(from:configuration:)-(ImageSource,_)`` classifies a fixed set
 /// of clusters for you. Use the classifier directly for a palette you built
 /// or changed yourself.
 public struct SwatchClassifier: Sendable {

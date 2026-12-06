@@ -58,9 +58,9 @@ networking code and pass the bytes as ``ImageSource/data(_:)``.
 
 ## Can I pass a UIImage or a SwiftUI Image?
 
-Pass a `UIImage`'s `cgImage` as ``ImageSource/cgImage(_:)``. A SwiftUI `Image`
-does not expose its pixels; keep the data, file, or `CGImage` it was made
-from.
+Pass a `UIImage` directly to any ``PaletteExtractor`` method or to
+``ImageMesh``; its orientation is applied. A SwiftUI `Image` does not expose
+its pixels; keep the data, file, or `UIImage` it was made from.
 
 ## Is it safe to call from any thread?
 

@@ -50,6 +50,10 @@ All notable changes to PaletteKit are documented here.
   instead of returning black.
 - Display P3 colors outside sRGB keep their hue and lightness and lose chroma,
   instead of clipping each channel.
+- `SwatchStrategy`, `GradientDirection`, and `GrainStyle` no longer have
+  `String` raw values or conform to `Identifiable`, and
+  `GradientDirection.subtitle` is removed. Label the cases in your own code,
+  where the text can be localized.
 
 ### Fixed
 - EXIF orientations 6 and 8 no longer rotate the wrong way when an image is

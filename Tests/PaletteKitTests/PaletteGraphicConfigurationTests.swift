@@ -38,14 +38,16 @@ struct PaletteGraphicConfigurationTests {
         #expect(GradientDirection.allCases == [.linear, .radial])
     }
 
-    @Test("All enums are Sendable + Identifiable")
+    @Test("Option enums are Sendable and Hashable")
     func protocolConformance() {
         let _: any Sendable = ColorCount.two
         let _: any Sendable = GrainStyle.standard
         let _: any Sendable = GradientDirection.linear
+        let _: any Sendable = SwatchStrategy.vibrant
         let _: any Identifiable = ColorCount.two
-        let _: any Identifiable = GrainStyle.standard
-        let _: any Identifiable = GradientDirection.linear
+        let _: any Hashable = GrainStyle.standard
+        let _: any Hashable = GradientDirection.linear
+        let _: any Hashable = SwatchStrategy.vibrant
     }
 }
 #endif

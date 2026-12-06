@@ -174,7 +174,7 @@ struct ColorAnalysis: Sendable {
             if lhs.value != rhs.value { return lhs.value > rhs.value }
             // Equal populations fall back to the channel values, so the order
             // never depends on dictionary iteration.
-            return (lhs.key.r, lhs.key.g, lhs.key.b) < (rhs.key.r, rhs.key.g, rhs.key.b)
+            return (lhs.key.red, lhs.key.green, lhs.key.blue) < (rhs.key.red, rhs.key.green, rhs.key.blue)
         }
         return Palette(colors: sorted.map { rgb, population in
             PaletteColor(

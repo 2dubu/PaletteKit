@@ -7,15 +7,15 @@ import SwiftUI
 struct PaletteMeshGraphicViewTests {
     private let palette = Palette(
         colors: [
-            PaletteColor(r: 240, g: 100, b: 100),
-            PaletteColor(r: 100, g: 240, b: 100),
-            PaletteColor(r: 100, g: 100, b: 240),
-            PaletteColor(r: 230, g: 230, b: 30),
-            PaletteColor(r: 30, g: 230, b: 230),
-            PaletteColor(r: 230, g: 30, b: 230),
-            PaletteColor(r: 240, g: 240, b: 240),
-            PaletteColor(r: 120, g: 120, b: 120),
-            PaletteColor(r: 20, g: 20, b: 20),
+            PaletteColor(red: 240, green: 100, blue: 100),
+            PaletteColor(red: 100, green: 240, blue: 100),
+            PaletteColor(red: 100, green: 100, blue: 240),
+            PaletteColor(red: 230, green: 230, blue: 30),
+            PaletteColor(red: 30, green: 230, blue: 230),
+            PaletteColor(red: 230, green: 30, blue: 230),
+            PaletteColor(red: 240, green: 240, blue: 240),
+            PaletteColor(red: 120, green: 120, blue: 120),
+            PaletteColor(red: 20, green: 20, blue: 20),
         ]
     )
 

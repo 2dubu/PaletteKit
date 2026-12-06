@@ -33,7 +33,7 @@ public struct ImageMeshPlaceholder: View {
                 height: mesh.rows,
                 bezierPoints: mesh.bezierPoints,
                 colors: mesh.colors.map {
-                    Color(.sRGB, red: Double($0.r) / 255, green: Double($0.g) / 255, blue: Double($0.b) / 255)
+                    Color(.sRGB, red: Double($0.red) / 255, green: Double($0.green) / 255, blue: Double($0.blue) / 255)
                 },
                 smoothsColors: true
             )

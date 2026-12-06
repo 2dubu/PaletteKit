@@ -122,7 +122,7 @@ struct ImageMeshTests {
                         let u: Double = (Double(x) + 0.5) / Double(photo.width)
                         guard abs(u - Double(column) / 3) < reach else { continue }
                         let rgb = photo.rgb(x: x, y: y)
-                        sum += SIMD3(Double(rgb.r), Double(rgb.g), Double(rgb.b))
+                        sum += SIMD3(Double(rgb.red), Double(rgb.green), Double(rgb.blue))
                         count += 1
                     }
                 }
@@ -142,7 +142,7 @@ struct ImageMeshTests {
     func solidImage() async throws {
         let mesh = try await ImageMesh(fitting: .cgImage(TestImage.solid((255, 136, 0), width: 40, height: 30)))
 
-        #expect(mesh.colors == Array(repeating: RGB(r: 255, g: 136, b: 0), count: 16))
+        #expect(mesh.colors == Array(repeating: RGB(red: 255, green: 136, blue: 0), count: 16))
         #expect(mesh.columnPositions.first == 0 && mesh.columnPositions.last == 1)
     }
 
@@ -152,8 +152,8 @@ struct ImageMeshTests {
 
         let mesh = try await ImageMesh(fitting: .cgImage(image), columns: 4, rows: 3)
 
-        #expect(mesh.colors.allSatisfy { $0.g < 60 })
-        #expect(mesh.colors[0].r > 200 && mesh.colors[3].b > 200)
+        #expect(mesh.colors.allSatisfy { $0.green < 60 })
+        #expect(mesh.colors[0].red > 200 && mesh.colors[3].blue > 200)
     }
 
     @Test("transparent areas are fitted as white")
@@ -162,7 +162,7 @@ struct ImageMeshTests {
 
         let mesh = try await ImageMesh(fitting: .cgImage(image))
 
-        #expect(mesh.colors.allSatisfy { $0 == RGB(r: 255, g: 255, b: 255) })
+        #expect(mesh.colors.allSatisfy { $0 == RGB(red: 255, green: 255, blue: 255) })
     }
 
     @Test("the mesh follows the image's EXIF orientation")
@@ -173,8 +173,8 @@ struct ImageMeshTests {
 
         let mesh = try await ImageMesh(fitting: .data(data))
 
-        #expect(mesh.colors[0].b > 200 && mesh.colors[0].r < 60)
-        #expect(mesh.colors[15].r > 200 && mesh.colors[15].b < 60)
+        #expect(mesh.colors[0].blue > 200 && mesh.colors[0].red < 60)
+        #expect(mesh.colors[15].red > 200 && mesh.colors[15].blue < 60)
     }
 
     @Test("grid sizes outside the supported range are rejected", arguments: [(1, 4), (4, 7), (0, 0)])
@@ -236,7 +236,7 @@ struct ImageMeshTests {
 
         #expect(raster.dimensions == "200x100")
         func close(_ a: RGB, _ b: RGB) -> Bool {
-            abs(Int(a.r) - Int(b.r)) <= 3 && abs(Int(a.g) - Int(b.g)) <= 3 && abs(Int(a.b) - Int(b.b)) <= 3
+            abs(Int(a.red) - Int(b.red)) <= 3 && abs(Int(a.green) - Int(b.green)) <= 3 && abs(Int(a.blue) - Int(b.blue)) <= 3
         }
         #expect(close(raster.rgb(x: 0, y: 0), colors[0]))
         #expect(close(raster.rgb(x: 199, y: 0), colors[3]))

@@ -9,7 +9,7 @@ final class PaletteMeshGraphicBenchmarks: XCTestCase {
             let r = UInt8((i * 7) & 0xFF)
             let g = UInt8((i * 13) & 0xFF)
             let b = UInt8((i * 23) & 0xFF)
-            return PaletteColor(r: r, g: g, b: b)
+            return PaletteColor(red: r, green: g, blue: b)
         }
         return Palette(colors: colors)
     }()

@@ -23,6 +23,11 @@ All notable changes to PaletteKit are documented here.
   `Int`, replaces `downsample` and the `Downsample` type.
   `PaletteError.invalidOptions` is `invalidConfiguration`, and the async views
   take `extractionConfiguration`.
+- Color components are spelled out. `RGB` has `red`, `green`, and `blue`,
+  `HSL` has `hue`, `saturation`, and `lightness`, and `OKLCH` has `lightness`,
+  `chroma`, and `hue`, in the initializers as well as the properties.
+  `PaletteColor(r:g:b:population:proportion:)` is
+  `PaletteColor(red:green:blue:population:proportion:)`.
 - Palettes are clustered in OKLab by cutting where the squared error drops
   most, and each color is the mean of its pixels. Against 2.3.1, the color
   error to the source falls by about a quarter on the CQ100 and Kodak sets,

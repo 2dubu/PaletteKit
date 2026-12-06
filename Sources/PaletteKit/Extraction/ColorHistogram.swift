@@ -98,7 +98,7 @@ struct ColorHistogram: Sendable {
                     accepted += 1
 
                     if distinct != nil {
-                        distinct![RGB(r: UInt8(red), g: UInt8(green), b: UInt8(blue)), default: 0] += 1
+                        distinct![RGB(red: UInt8(red), green: UInt8(green), blue: UInt8(blue)), default: 0] += 1
                         if distinct!.count > Self.exactColorLimit { distinct = nil }
                     }
                 }

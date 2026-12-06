@@ -23,14 +23,14 @@ public struct PaletteColor: Hashable, Sendable {
         self.proportion = proportion
     }
 
-    public init(r: UInt8, g: UInt8, b: UInt8, population: Int = 0, proportion: Double = 0) {
-        self.init(rgb: RGB(r: r, g: g, b: b), population: population, proportion: proportion)
+    public init(red: UInt8, green: UInt8, blue: UInt8, population: Int = 0, proportion: Double = 0) {
+        self.init(rgb: RGB(red: red, green: green, blue: blue), population: population, proportion: proportion)
     }
 }
 
 extension PaletteColor {
     public var hex: String {
-        String(format: "#%02x%02x%02x", rgb.r, rgb.g, rgb.b)
+        String(format: "#%02x%02x%02x", rgb.red, rgb.green, rgb.blue)
     }
 
     public var hsl: HSL {
@@ -76,8 +76,8 @@ extension PaletteColor {
 }
 
 extension PaletteColor {
-    public static let white = PaletteColor(r: 255, g: 255, b: 255)
-    public static let black = PaletteColor(r: 0, g: 0, b: 0)
+    public static let white = PaletteColor(red: 255, green: 255, blue: 255)
+    public static let black = PaletteColor(red: 0, green: 0, blue: 0)
 }
 
 extension PaletteColor {
@@ -90,15 +90,15 @@ extension PaletteColor {
     public func css(_ format: CSSFormat = .rgb) -> String {
         switch format {
         case .rgb:
-            return "rgb(\(rgb.r), \(rgb.g), \(rgb.b))"
+            return "rgb(\(rgb.red), \(rgb.green), \(rgb.blue))"
         case .hsl:
             let value = hsl
-            return "hsl(\(value.h), \(value.s)%, \(value.l)%)"
+            return "hsl(\(value.hue), \(value.saturation)%, \(value.lightness)%)"
         case .oklch:
             let value = oklch
-            let l = String(format: "%.3f", value.l)
-            let c = String(format: "%.3f", value.c)
-            let h = String(format: "%.1f", value.h)
+            let l = String(format: "%.3f", value.lightness)
+            let c = String(format: "%.3f", value.chroma)
+            let h = String(format: "%.1f", value.hue)
             return "oklch(\(l) \(c) \(h))"
         }
     }
@@ -106,9 +106,9 @@ extension PaletteColor {
 
 extension PaletteColor {
     static func rgbToHSL(_ color: RGB) -> HSL {
-        let r = Double(color.r) / 255
-        let g = Double(color.g) / 255
-        let b = Double(color.b) / 255
+        let r = Double(color.red) / 255
+        let g = Double(color.green) / 255
+        let b = Double(color.blue) / 255
         let maxChannel = max(r, g, b)
         let minChannel = min(r, g, b)
         let l = (maxChannel + minChannel) / 2
@@ -129,9 +129,9 @@ extension PaletteColor {
         }
 
         return HSL(
-            h: Int((h * 360).rounded()),
-            s: Int((s * 100).rounded()),
-            l: Int((l * 100).rounded())
+            hue: Int((h * 360).rounded()),
+            saturation: Int((s * 100).rounded()),
+            lightness: Int((l * 100).rounded())
         )
     }
 
@@ -140,9 +140,9 @@ extension PaletteColor {
             let s = Double(channel) / 255
             return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
         }
-        return 0.2126 * toLinear(color.r)
-            + 0.7152 * toLinear(color.g)
-            + 0.0722 * toLinear(color.b)
+        return 0.2126 * toLinear(color.red)
+            + 0.7152 * toLinear(color.green)
+            + 0.0722 * toLinear(color.blue)
     }
 
     static func contrastRatio(_ l1: Double, _ l2: Double) -> Double {

@@ -9,9 +9,9 @@ enum LABConversion {
         func toLinear(_ c: Double) -> Double {
             c > 0.04045 ? pow((c + 0.055) / 1.055, 2.4) : c / 12.92
         }
-        let r = toLinear(Double(rgb.r) / 255)
-        let g = toLinear(Double(rgb.g) / 255)
-        let b = toLinear(Double(rgb.b) / 255)
+        let r = toLinear(Double(rgb.red) / 255)
+        let g = toLinear(Double(rgb.green) / 255)
+        let b = toLinear(Double(rgb.blue) / 255)
         let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) * 100
         let y = (r * 0.2126 + g * 0.7152 + b * 0.0722) * 100
         let z = (r * 0.0193 + g * 0.1192 + b * 0.9505) * 100
@@ -34,6 +34,6 @@ enum LABConversion {
         let g = toSRGB(x * -0.9689 + y * 1.8758 + z * 0.0415)
         let b = toSRGB(x * 0.0557 + y * -0.2040 + z * 1.0570)
         func u8(_ v: Double) -> UInt8 { UInt8(max(0, min(255, (v * 255).rounded()))) }
-        return RGB(r: u8(r), g: u8(g), b: u8(b))
+        return RGB(red: u8(r), green: u8(g), blue: u8(b))
     }
 }

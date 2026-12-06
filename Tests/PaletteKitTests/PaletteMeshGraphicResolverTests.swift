@@ -38,15 +38,15 @@ struct PaletteMeshGraphic_SplitMix64Tests {
 struct PaletteMeshGraphic_PaletteSeedTests {
     private let paletteA = Palette(
         colors: [
-            PaletteColor(r: 200, g: 80, b: 40),
-            PaletteColor(r: 70, g: 50, b: 35)
+            PaletteColor(red: 200, green: 80, blue: 40),
+            PaletteColor(red: 70, green: 50, blue: 35)
         ]
     )
 
     private let paletteB = Palette(
         colors: [
-            PaletteColor(r: 10, g: 200, b: 30),
-            PaletteColor(r: 50, g: 60, b: 70)
+            PaletteColor(red: 10, green: 200, blue: 30),
+            PaletteColor(red: 50, green: 60, blue: 70)
         ]
     )
 
@@ -62,7 +62,7 @@ struct PaletteMeshGraphic_PaletteSeedTests {
     @available(iOS 18.0, *)
     func stableAcrossLaunches() {
         // A value recorded once: a per-process hash would not reproduce it.
-        let palette = Palette(colors: [PaletteColor(r: 18, g: 58, b: 143), PaletteColor(r: 242, g: 194, b: 0)])
+        let palette = Palette(colors: [PaletteColor(red: 18, green: 58, blue: 143), PaletteColor(red: 242, green: 194, blue: 0)])
         #expect(PaletteMeshGraphicResolver.paletteSeed(palette: palette) == 0x1037_F60F_F6D1_42BE)
     }
 
@@ -173,7 +173,7 @@ struct PaletteMeshGraphic_ResolvePointsTests {
 struct PaletteMeshGraphic_ResolveColorsTests {
     private static func palette(_ rgbWithPop: [(UInt8, UInt8, UInt8, Int)]) -> Palette {
         Palette(
-            colors: rgbWithPop.map { PaletteColor(r: $0.0, g: $0.1, b: $0.2, population: $0.3) }
+            colors: rgbWithPop.map { PaletteColor(red: $0.0, green: $0.1, blue: $0.2, population: $0.3) }
         )
     }
 
@@ -199,7 +199,7 @@ struct PaletteMeshGraphic_ResolveColorsTests {
             palette: p, gridSize: .standard
         )
         #expect(colors.count == 9)
-        #expect(colors.allSatisfy { $0.rgb == RGB(r: 0, g: 0, b: 0) })
+        #expect(colors.allSatisfy { $0.rgb == RGB(red: 0, green: 0, blue: 0) })
     }
 
     @Test("dominant color claims more slots than minor colors")
@@ -214,9 +214,9 @@ struct PaletteMeshGraphic_ResolveColorsTests {
         let colors = PaletteMeshGraphicResolver.resolveColors(
             palette: p, gridSize: .standard
         )
-        let countA = colors.filter { $0.rgb.r == 220 }.count
-        let countB = colors.filter { $0.rgb.g == 220 }.count
-        let countC = colors.filter { $0.rgb.b == 220 }.count
+        let countA = colors.filter { $0.rgb.red == 220 }.count
+        let countB = colors.filter { $0.rgb.green == 220 }.count
+        let countC = colors.filter { $0.rgb.blue == 220 }.count
         #expect(countA > countB)
         #expect(countB >= countC)
         #expect(countA + countB + countC == 9)
@@ -235,7 +235,7 @@ struct PaletteMeshGraphic_ResolveColorsTests {
         let colors = PaletteMeshGraphicResolver.resolveColors(
             palette: p, gridSize: .standard
         )
-        let countB = colors.filter { $0.rgb.g == 220 }.count
+        let countB = colors.filter { $0.rgb.green == 220 }.count
         #expect(countB == 0, "expected the 1% color to be dropped, got \(countB) slots")
     }
 
@@ -250,9 +250,9 @@ struct PaletteMeshGraphic_ResolveColorsTests {
         let colors = PaletteMeshGraphicResolver.resolveColors(
             palette: p, gridSize: .standard
         )
-        let countA = colors.filter { $0.rgb.r == 220 }.count
-        let countB = colors.filter { $0.rgb.g == 220 }.count
-        let countC = colors.filter { $0.rgb.b == 220 }.count
+        let countA = colors.filter { $0.rgb.red == 220 }.count
+        let countB = colors.filter { $0.rgb.green == 220 }.count
+        let countC = colors.filter { $0.rgb.blue == 220 }.count
         // 9 slots / 3 colors = 3 each
         #expect(countA == 3)
         #expect(countB == 3)
@@ -274,9 +274,9 @@ struct PaletteMeshGraphic_ResolveColorsTests {
         #expect(colors.count == 9)
         // Each of the three palette colors should appear at least once.
         let rgbs = Set(colors.map(\.rgb))
-        #expect(rgbs.contains(RGB(r: 220, g: 30, b: 30)))
-        #expect(rgbs.contains(RGB(r: 30, g: 220, b: 30)))
-        #expect(rgbs.contains(RGB(r: 30, g: 30, b: 220)))
+        #expect(rgbs.contains(RGB(red: 220, green: 30, blue: 30)))
+        #expect(rgbs.contains(RGB(red: 30, green: 220, blue: 30)))
+        #expect(rgbs.contains(RGB(red: 30, green: 30, blue: 220)))
     }
 
     @Test("rows sorted by OKLCH luminance (top brighter than bottom)")
@@ -292,7 +292,7 @@ struct PaletteMeshGraphic_ResolveColorsTests {
         )
         func rowAvgL(_ row: Int) -> Double {
             let n = 3
-            return (0..<n).map { colors[row * n + $0].oklch.l }.reduce(0, +) / Double(n)
+            return (0..<n).map { colors[row * n + $0].oklch.lightness }.reduce(0, +) / Double(n)
         }
         #expect(rowAvgL(0) >= rowAvgL(1))
         #expect(rowAvgL(1) >= rowAvgL(2))
@@ -319,7 +319,7 @@ struct PaletteMeshGraphic_ResolveColorsTests {
         for row in 0..<n {
             let rowColors = (0..<n).map { colors[row * n + $0] }
             for i in 1..<rowColors.count {
-                #expect(rowColors[i].oklch.c >= rowColors[i - 1].oklch.c,
+                #expect(rowColors[i].oklch.chroma >= rowColors[i - 1].oklch.chroma,
                         "chroma not non-decreasing at row \(row), col \(i)")
             }
         }

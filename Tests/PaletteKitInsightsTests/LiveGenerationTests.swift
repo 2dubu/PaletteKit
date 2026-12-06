@@ -15,8 +15,8 @@ struct LiveGenerationTests {
         let generator = PaletteInsightsGenerator()
         let palette = Palette(
             colors: [
-                PaletteColor(r: 200, g: 90, b: 40, population: 60, proportion: 0.6),
-                PaletteColor(r: 240, g: 200, b: 70, population: 40, proportion: 0.4),
+                PaletteColor(red: 200, green: 90, blue: 40, population: 60, proportion: 0.6),
+                PaletteColor(red: 240, green: 200, blue: 70, population: 40, proportion: 0.4),
             ]
         )
         let insights = try await generator.insights(for: palette, locale: Locale(identifier: "en_US"))

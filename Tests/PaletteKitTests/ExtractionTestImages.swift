@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// Image fixtures shared by the extraction suites.
 enum TestImage {
-    typealias Color = (r: UInt8, g: UInt8, b: UInt8)
+    typealias Color = (red: UInt8, green: UInt8, blue: UInt8)
 
     /// Builds an image from RGBA bytes with premultiplied alpha.
     static func make(
@@ -56,7 +56,7 @@ enum TestImage {
         height: Int = 32,
         colorSpace: CFString = CGColorSpace.sRGB
     ) -> CGImage {
-        make(width: width, height: height, colorSpace: colorSpace) { _, _ in [color.r, color.g, color.b, 255] }
+        make(width: width, height: height, colorSpace: colorSpace) { _, _ in [color.red, color.green, color.blue, 255] }
     }
 
     /// Vertical bands, one per color, with the given widths.
@@ -71,7 +71,7 @@ enum TestImage {
             columns.append(contentsOf: Array(repeating: color, count: width))
         }
         return make(width: columns.count, height: height, colorSpace: colorSpace) { x, _ in
-            [columns[x].r, columns[x].g, columns[x].b, 255]
+            [columns[x].red, columns[x].green, columns[x].blue, 255]
         }
     }
 
@@ -120,7 +120,7 @@ enum TestImage {
         // On its own thread, so an encoder that stalls holds none of the
         // threads the tests run on.
         Thread.detachNewThread {
-            let image = solid((r: 90, g: 120, b: 150), width: 512, height: 256)
+            let image = solid((red: 90, green: 120, blue: 150), width: 512, height: 256)
             outcome.succeeded = (try? encode(image, as: .heic, embedsThumbnail: true)) != nil
             finished.signal()
         }
@@ -155,6 +155,6 @@ extension RasterImage {
     /// The red, green, and blue bytes of one pixel.
     func rgb(x: Int, y: Int) -> RGB {
         let offset = (y * width + x) * 4
-        return RGB(r: pixels[offset], g: pixels[offset + 1], b: pixels[offset + 2])
+        return RGB(red: pixels[offset], green: pixels[offset + 1], blue: pixels[offset + 2])
     }
 }

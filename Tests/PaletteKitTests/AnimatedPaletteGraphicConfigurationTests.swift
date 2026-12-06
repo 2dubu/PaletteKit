@@ -28,8 +28,8 @@ struct AnimatedPaletteGraphicConfigurationTests {
     @Test("resolves LAB colors padded to colorCount, population order")
     func resolveColors() {
         let palette = Palette(colors: [
-            PaletteColor(r: 18, g: 58, b: 143),
-            PaletteColor(r: 242, g: 194, b: 0),
+            PaletteColor(red: 18, green: 58, blue: 143),
+            PaletteColor(red: 242, green: 194, blue: 0),
         ])
 
         let three = AnimatedPaletteGraphic.Configuration(colorCount: .three).resolveLABColors(from: palette)

@@ -30,7 +30,7 @@ enum OKLab {
     }
 
     static func lab(from rgb: RGB, gamut: RasterGamut = .sRGB) -> SIMD3<Double> {
-        lab(fromChannels: SIMD3(Double(rgb.r), Double(rgb.g), Double(rgb.b)), gamut: gamut)
+        lab(fromChannels: SIMD3(Double(rgb.red), Double(rgb.green), Double(rgb.blue)), gamut: gamut)
     }
 
     /// Converts OKLab to 8-bit sRGB. A color outside the sRGB gamut keeps its
@@ -51,13 +51,13 @@ enum OKLab {
             }
             linear = linearSRGB(from: SIMD3(lightness, lab.y * inside, lab.z * inside))
         }
-        return RGB(r: encode(linear.x), g: encode(linear.y), b: encode(linear.z))
+        return RGB(red: encode(linear.x), green: encode(linear.y), blue: encode(linear.z))
     }
 
     static func lch(from lab: SIMD3<Double>) -> OKLCH {
         var hue = atan2(lab.z, lab.y) * 180 / .pi
         if hue < 0 { hue += 360 }
-        return OKLCH(l: lab.x, c: (lab.y * lab.y + lab.z * lab.z).squareRoot(), h: hue)
+        return OKLCH(lightness: lab.x, chroma: (lab.y * lab.y + lab.z * lab.z).squareRoot(), hue: hue)
     }
 
     // MARK: - Building blocks

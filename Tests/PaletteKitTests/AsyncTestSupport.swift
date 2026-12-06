@@ -73,7 +73,7 @@ enum AsyncTestSupport {
     /// Hand-built tiny palette for cache fixtures.
     static func makePalette(rgb: (UInt8, UInt8, UInt8) = (200, 80, 40)) -> Palette {
         Palette(
-            colors: [PaletteColor(r: rgb.0, g: rgb.1, b: rgb.2)]
+            colors: [PaletteColor(red: rgb.0, green: rgb.1, blue: rgb.2)]
         )
     }
 }

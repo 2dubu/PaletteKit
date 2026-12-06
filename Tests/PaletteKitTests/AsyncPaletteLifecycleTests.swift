@@ -22,7 +22,7 @@ struct AsyncPaletteLifecycleTests {
             configuration: .init(), cacheKey: "next"
         )
         let expected = AsyncTestSupport.makePalette(rgb: (40, 60, 180))
-        cache.set(palette: expected, swatches: nil, forKey: next.storageKey)
+        cache.set(palette: expected, swatches: SwatchMap(), forKey: next.storageKey)
         var failures = 0
         loader.onFailure = { _ in failures += 1 }
         loader.load(context: old, cache: cache)

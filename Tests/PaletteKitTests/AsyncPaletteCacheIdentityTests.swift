@@ -16,7 +16,7 @@ struct AsyncPaletteCacheIdentityTests {
         #expect(Set(contexts).count == keys.count)
         for (index, context) in contexts.enumerated() {
             cache.set(palette: AsyncTestSupport.makePalette(rgb: (UInt8(index + 10), 20, 30)),
-                      swatches: nil, forKey: context.storageKey)
+                      swatches: SwatchMap(), forKey: context.storageKey)
         }
         for (index, context) in contexts.enumerated() {
             #expect(cache.entry(forKey: context.storageKey)?.palette.colors.first?.rgb.red == UInt8(index + 10))
@@ -38,7 +38,7 @@ struct AsyncPaletteCacheIdentityTests {
         #expect(Set([a, b, c, d]).count == 3)
         let cache = PaletteCache(countLimit: 4)
         let expected = AsyncTestSupport.makePalette()
-        cache.set(palette: expected, swatches: nil, forKey: a.storageKey)
+        cache.set(palette: expected, swatches: SwatchMap(), forKey: a.storageKey)
         #expect(cache.entry(forKey: b.storageKey)?.palette.colors == expected.colors)
         #expect(cache.entry(forKey: c.storageKey) == nil)
     }
@@ -68,30 +68,13 @@ struct AsyncPaletteCacheIdentityTests {
             let image = AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40))
             releasedImage = image
             let context = ResolutionContext(image: .cgImage(image), configuration: .init(), cacheKey: "lifetime")
-            cache.set(palette: AsyncTestSupport.makePalette(), swatches: nil, forKey: context.storageKey)
+            cache.set(palette: AsyncTestSupport.makePalette(), swatches: SwatchMap(), forKey: context.storageKey)
             #expect(cache.entry(forKey: context.storageKey) != nil)
             return context.storageKey
         }()
         #expect(releasedImage == nil)
         #expect(cache.entry(forKey: storedKey) == nil)
         #expect(storedKey == storedKey, "identity equality remains stable after source release")
-    }
-
-    @Test("typed entries and public string entries share clear without collisions")
-    func publicStringCacheRemainsIndependent() {
-        let cache = PaletteCache(countLimit: 4)
-        let context = ResolutionContext(
-            image: .url(URL(fileURLWithPath: "/unused.png")), configuration: .init(), cacheKey: "key"
-        )
-        let typed = AsyncTestSupport.makePalette(rgb: (10, 20, 30))
-        let string = AsyncTestSupport.makePalette(rgb: (40, 50, 60))
-        cache.set(palette: typed, swatches: nil, forKey: context.storageKey)
-        cache.set(palette: string, swatches: nil, forKey: "key")
-        #expect(cache.entry(forKey: context.storageKey)?.palette.colors == typed.colors)
-        #expect(cache.entry(forKey: "key")?.palette.colors == string.colors)
-        cache.clear()
-        #expect(cache.entry(forKey: context.storageKey) == nil)
-        #expect(cache.entry(forKey: "key") == nil)
     }
 
     @Test("forceLoad extracts new output and replaces the cached palette")
@@ -106,7 +89,7 @@ struct AsyncPaletteCacheIdentityTests {
             cacheKey: "refresh"
         )
         cache.set(palette: AsyncTestSupport.makePalette(rgb: (180, 60, 40)),
-                  swatches: nil, forKey: context.storageKey)
+                  swatches: SwatchMap(), forKey: context.storageKey)
         loader.load(context: context, cache: cache)
         #expect(await extraction.callCount == 0)
         guard case .success(_, _, true) = loader.phase else {

@@ -2,7 +2,7 @@
 
 All notable changes to PaletteKit are documented here.
 
-## Unreleased
+## 3.0.0
 
 ### Added
 - `ImageMesh`, a mesh gradient fitted to an image by least squares that

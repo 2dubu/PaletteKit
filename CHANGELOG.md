@@ -6,14 +6,22 @@ All notable changes to PaletteKit are documented here.
 
 ### Added
 - `PaletteExtractor` methods and `ThumbnailMesh(fitting:)` accept a `UIImage`
-  directly and apply its orientation, which `UIImage.cgImage` leaves out. A
-  tint color or a symbol configuration is not applied.
+  directly and apply its orientation, which `UIImage.cgImage` leaves out. An
+  image backed by a `CIImage` is rendered at the size that is read, in Display
+  P3 unless it is known to fit sRGB. A tint color or a symbol configuration is
+  not applied.
 
 ### Changed
 - `ImageMesh` is renamed `ThumbnailMesh`, and `ImageMeshPlaceholder` is
   renamed `ThumbnailMeshGraphic`. The new names say what the mesh is for, and
   the view draws a mesh wherever it is used, not only as a placeholder. The
-  old names remain as deprecated aliases.
+  old names remain as deprecated aliases until PaletteKit 4.
+- The README, the documentation, and the demo app lead with extraction and
+  image placeholders, and present palette graphics as an optional step. The
+  article on placeholders is now "Showing a Placeholder While an Image Loads"
+  at `imageplaceholders`.
+- `Examples/DeviceBench` no longer keeps the list of paired devices in its
+  logs.
 
 ## 3.0.0
 

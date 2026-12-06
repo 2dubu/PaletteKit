@@ -1,91 +1,104 @@
-# Algorithm Deep Dive
+# How Extraction Works
 
-How PaletteKit turns pixels into a palette.
+Follow an image from its encoded bytes to a palette, swatches, and an image
+mesh.
 
-## Modified Median Cut Quantization
+## Overview
 
-The core algorithm is Modified Median Cut Quantization (MMCQ), the same
-algorithm family used by color-thief. PaletteKit follows the reference's
-histogram and median-cut structure in an independent Swift implementation.
-Exact palette parity is not guaranteed.
+An extraction has four steps. The first takes most of the time. The others
+work on at most 65,536 pixels with the default configuration, whatever the
+size of the image.
 
-### Step 1: reduced histogram
+1. Decode the image at a reduced size.
+2. Count its colors in a histogram.
+3. Divide the colors into groups that are as uniform as possible.
+4. Return the mean color of each group.
 
-Each pixel is downsampled from 8 bits per channel to 5 by right-shifting
-by 3. That produces a 32,768-bin 3-D histogram that fits comfortably in
-L2 cache. ``MmcqQuantizer`` builds this histogram with a single loop.
+## Decoding at a reduced size
 
-### Step 2: initial VBox
+A palette describes an image as a whole, so it does not need every pixel.
+PaletteKit reads an image whose longest edge is 256 pixels by default
+(``PaletteExtractor/Configuration/maximumPixelSize``).
 
-The engine finds the axis-aligned bounding box of every non-empty
-histogram bin — that is the initial VBox. Its `avg()` is the average
-color within it.
+How the small image is obtained matters more than anything else for speed:
 
-### Step 3: median cut
+- A HEIC file from an iPhone stores a 320-pixel thumbnail. When that
+  thumbnail is at least as large as the requested size and has the image's
+  shape, it is read instead of the photo.
+- Otherwise the image is decoded at a half, a quarter, or an eighth of its
+  size, the largest reduction that still leaves twice the requested size.
+- One draw then scales the image to its final size, applies the EXIF
+  orientation, and converts it to 8-bit sRGB, or Display P3 for a wide-gamut
+  image.
 
-VBoxes are held in a priority queue. On each iteration we pop the "best" box,
-cut it along the widest axis in the current three-channel quantization space,
-and push the two children back. The split chooses the bin immediately past the
-population midpoint and nudges the cut into the larger half to keep both
-children non-empty.
+## Counting colors
 
-### Step 4: two-phase iteration
+Every pixel is visited once. Its alpha is divided out, the filters in the
+configuration decide whether it counts, and it is added to one of 32,768 bins
+that divide red, green, and blue into 32 levels each. A bin keeps the number
+of pixels in it and the sum of their colors, so the mean of a bin is the true
+mean of its pixels, not the center of the bin.
 
-Phase 1 keeps the priority queue sorted by population and stops at
-`floor(maxColors * 0.75)` boxes. Phase 2 resorts by `count * volume` and
-continues until the queue hits `maxColors`. The second metric makes sure
-large-but-sparse regions keep splitting, not just the densest tiny ones.
+While counting, the extractor also notes each distinct color, up to 256 of
+them. An image with no more distinct colors than the palette asks for, such
+as a flat illustration, skips the next step and returns exactly its colors.
 
-### Step 5: readout
+## Dividing the colors
 
-Every remaining VBox contributes its weighted average color and its
-population. ``PaletteBuilder`` sorts by population, computes
-proportions, and wraps each entry in ``PaletteColor``.
+Each occupied bin becomes one weighted color in OKLab, where distance follows
+what people see (see <doc:ColorSpaces>). The colors start as one group. The
+extractor then repeats one move until it has as many groups as the palette
+asks for: among every group and every place it could be cut along the
+lightness axis or either color axis, it makes the cut that lowers the total
+squared error the most.
 
-## OKLCH perceptual quantization
+Squared error is the sum, over all pixels, of the squared distance between a
+pixel and the mean of its group. Lowering it is the goal of color
+quantization, and choosing each cut by how much it lowers the error is the
+criterion of Wu's quantizer. The older median cut, which earlier versions of
+PaletteKit used, picks a group by its size and divides it at its median,
+whether or not that cut helps.
 
-`colorSpace: .oklch` is the default. Pixels are converted to OKLCH,
-scaled to the 0-255 integer range MMCQ expects, quantized, then mapped
-back to clamped, 8-bit sRGB. The result is a more perceptually uniform palette
-— colors "feel" evenly spaced to the eye rather than being evenly spaced in
-RGB.
+Measured against version 2.3.0 on the 100 images of the CQ100 set, the
+average error between an image and its 10-color palette fell from 0.063 to
+0.048 in OKLab units, and improved on every image. On the 24 Kodak images it
+fell from 0.040 to 0.029.
 
-- ``OKLCHConversion/rgbToOKLCH(_:)`` implements the Oklab M1 matrix
-  + cube-root + Lab-to-LCh reduction.
-- ``OKLCHConversion/displayP3ToOKLCH(_:)`` uses the P3-to-linear-sRGB
-  matrix so Display P3 source coordinates are interpreted correctly before
-  quantization.
+## Reading the result
 
-When the sampled pixels contain no more distinct colors than `colorCount`, the
-built-in quantizers skip this conversion and return those colors unchanged,
-converting Display P3 sources directly to sRGB.
+Each group becomes one ``PaletteColor``: the mean of its pixels, converted
+from OKLab to sRGB, with the group's pixel count as its
+``PaletteColor/population``. A mean that lies outside sRGB, which a Display P3
+image can produce, is brought inside by lowering its chroma. The colors are
+sorted by population.
 
-The built-in SwiftUI, UIKit, and Core Graphics result adapters emit sRGB. See
-<doc:ColorSpaces> for the distinction between P3-aware source processing and
-end-to-end P3 rendering.
+## Choosing swatches
 
-## Semantic swatches
+Swatches come from the same histogram, divided into 32 groups regardless of
+the palette size, so that a small but distinctive area of color can still be
+found. ``SwatchClassifier`` scores every group against each role. A role
+accepts a range of OKLCH lightness and a minimum chroma, and among the colors
+inside them it prefers the one nearest the role's target, with a small
+preference for common colors. The role with the best match keeps its color,
+and a role that loses a color to another takes its next best.
 
-``SwatchClassifier`` ports color-thief v3's six-role OKLCH classifier.
-Each role has an OKLCH target with lightness and chroma bands; each
-palette entry is scored against every role using
-`lightnessCloseness * 6 + chromaCloseness * 3 + populationShare * 1`.
-Conflicts (two roles wanting the same color) resolve by letting the
-highest-scoring role keep it and re-assigning the losers to the next
-best unused color.
+The six roles come from Android's Palette library, and scoring them in OKLCH
+follows color-thief.
 
-## Downsampling before decoding
+## Fitting an image mesh
 
-`PixelLoader` prefers `CGImageSourceCreateThumbnailAtIndex` with
-`kCGImageSourceThumbnailMaxPixelSize` so large photos are decoded and
-downsampled in a single pass. The MMCQ histogram is then built from the
-thumbnail rather than a full-resolution buffer.
+``ImageMesh`` solves a different problem with related tools. A mesh gradient
+on a grid of straight lines draws each pixel as a weighted sum of the control
+colors, and the weights depend only on where the grid lines are. For fixed
+lines, the control colors that make the gradient closest to the image are the
+solution of a linear least-squares problem. The fit alternates between the two
+axes: it holds one axis in place, tries every arrangement of lines on the
+other, and keeps the best. See <doc:ImageMeshPlaceholders>.
 
 ## References
 
 - Xiaolin Wu, "Efficient Statistical Computations for Optimal Color
-  Quantization," Graphics Gems II, 1991.
+  Quantization," in *Graphics Gems II*, 1991.
 - Paul Heckbert, "Color Image Quantization for Frame Buffer Display,"
-  SIGGRAPH '82.
-- Björn Ottosson, [A perceptual color space for image processing](https://bottosson.github.io/posts/oklab/).
-- [@lokesh.dhakar/quantize](https://github.com/lokesh/quantize).
+  SIGGRAPH 1982.
+- Björn Ottosson, [A perceptual color space for image processing](https://bottosson.github.io/posts/oklab/), 2020.

@@ -1,109 +1,64 @@
-# Display P3 and OKLCH Color Extraction
+# Display P3, OKLab, and the Colors You Get Back
 
-Understand how PaletteKit detects Display P3 images, uses OKLCH for
-perceptual quantization, and returns colors to SwiftUI and UIKit.
+Understand which color space an image is read in, where its colors are
+compared, and what the returned values mean.
 
-## Does PaletteKit support Display P3 images?
+## Overview
 
-PaletteKit supports Display P3-aware input analysis. It does not preserve a P3
-output profile through the default pipeline. PaletteKit detects sRGB and
-Display P3 `CGImage` color spaces while it decodes an image. With the default
-`colorSpace: .oklch` option, it applies the matching sRGB-to-OKLCH or Display
-P3-to-OKLCH conversion before quantization. This avoids treating Display P3
-channel values as if they were sRGB during perceptual clustering.
+Three color spaces are involved in an extraction:
 
-The resulting ``Palette/colorSpaceUsed`` value records the detected source
-space when the default OKLCH pipeline is used.
+1. **The image is read in sRGB or Display P3.** An image tagged with a wide
+   gamut, as iPhone photos are, is drawn into Display P3, so saturated colors
+   are not clipped before they are measured. Everything else is drawn into
+   sRGB.
+2. **Colors are compared in OKLab.** Grouping similar colors needs a distance
+   between two colors. In RGB, equal distances do not look equal: the same
+   numeric step is obvious between some colors and invisible between others.
+   OKLab is designed so that distance matches what people see, so the groups,
+   and the mean color of each group, follow perception.
+3. **Results are returned in sRGB.** Each ``PaletteColor`` holds 8-bit sRGB
+   channels, and its SwiftUI, UIKit, and Core Graphics forms are tagged sRGB.
 
-> Important: The default OKLCH quantization path converts representative colors
-> back to sRGB and clamps channels to the sRGB range. ``PaletteColor`` stores that
-> untagged 8-bit RGB triple, and its SwiftUI `ShapeStyle`, `UIColor`, and
-> ``PaletteColor/cgColor`` adapters emit sRGB-tagged colors. A
-> `colorSpaceUsed` value of `.displayP3` records the detected input in this
-> mode; it does not make the returned RGB values Display P3 coordinates.
+## Colors outside sRGB
 
-If filtering removes every sampled pixel and extraction uses the average
-fallback, that fallback averages the rasterized source channels. With the
-`.oklch` option, the average of a Display P3 source is then converted to sRGB,
-so it follows the same output contract as quantized colors. The direct `.sRGB`
-and `.displayP3` modes return the raw average.
+A Display P3 image can hold colors that sRGB cannot show, such as the red of
+a traffic light photographed on an iPhone. When the mean color of a group is
+outside sRGB, PaletteKit lowers its chroma until it fits and keeps its
+lightness and hue. Clipping each channel instead shifts the hue: a saturated
+orange moves toward yellow.
 
-## Why does PaletteKit use OKLCH?
+The result is the closest color of the same hue and lightness that sRGB can
+show. PaletteKit does not return Display P3 values.
 
-RGB channel distance is not perceptually uniform: two equally sized numeric
-changes can look very different to a person. OKLCH separates lightness,
-chroma, and hue, so PaletteKit can run MMCQ over a space that better reflects
-visible differences between colors.
+## Why not return Display P3?
 
-The default pipeline is:
+A palette is used for backgrounds, text, and gradients that have to look the
+same next to other interface colors, on every display, and in formats such as
+hex strings and CSS that mean sRGB. Returning P3 would make each of those a
+decision for the caller. If your app needs wide-gamut output, this is the
+place where PaletteKit does not help yet.
 
-1. Decode and rasterize the image in its detected sRGB or Display P3 space.
-2. Filter and sample pixels according to ``ExtractionOptions``.
-3. Convert sampled pixels to scaled OKLCH coordinates.
-4. Quantize those coordinates with the selected MMCQ backend.
-5. Convert representative colors to clamped, 8-bit sRGB ``PaletteColor``
-   values.
+## OKLCH
 
-See <doc:AlgorithmDeepDive> for the histogram and median-cut details.
-
-## Which color-space option should I choose?
-
-| Option | Behavior | Use it when |
-| --- | --- | --- |
-| ``ColorSpace/oklch`` | Uses source-aware OKLCH conversion before MMCQ | You want the recommended perceptual palette extraction path |
-| ``ColorSpace/sRGB`` | Quantizes rasterized channel values directly in RGB space | You need direct RGB-space MMCQ behavior |
-| ``ColorSpace/displayP3`` | Quantizes rasterized channel values directly and sets `colorSpaceUsed` to Display P3 | You know the source is P3 and will interpret raw channels yourself |
-
-For most applications, keep the default `.oklch` setting.
-
-> Note: Selecting `.sRGB` or `.displayP3` does not convert channel values from
-> one RGB color space into the other. Only use a direct RGB mode when the
-> source space is known and matches the interpretation your application will
-> apply to the raw channels.
+``PaletteColor/oklch`` gives a color's lightness, chroma, and hue in OKLCH,
+the polar form of OKLab. It is the space the swatch roles are defined in, and
+it is convenient for adjusting a color: change ``OKLCH/lightness`` to make a
+color lighter or darker without shifting its hue.
 
 ```swift
-let palette = try await PaletteExtractor().palette(
-    from: .data(imageData),
-    options: ExtractionOptions(colorSpace: .oklch)
-)
+let color = palette.dominant ?? .black
+let oklch = color.oklch
+print(oklch.lightness, oklch.chroma, oklch.hue)
+print(color.css(.oklch))   // "oklch(0.283 0.039 249.3)"
 ```
 
-## How do I check whether the source was Display P3?
+## Transparency
 
-With the default `.oklch` mode, inspect ``Palette/colorSpaceUsed`` to see the
-detected source space:
+Pixels are stored premultiplied by alpha while an image is read. PaletteKit
+divides the alpha back out before it measures a color, so a half-transparent
+red counts as red, not as dark red.
 
-```swift
-switch palette.colorSpaceUsed {
-case .displayP3:
-    print("Display P3 source")
-case .sRGB:
-    print("sRGB source")
-case .oklch:
-    print("Custom OKLCH metadata")
-}
-```
+## Grayscale, CMYK, and indexed images
 
-In direct `.sRGB` or `.displayP3` mode, `colorSpaceUsed` records the selected
-mode instead. It is extraction metadata, not a color profile embedded in each
-``PaletteColor``.
-
-The computed ``PaletteColor/oklch`` property also interprets the stored RGB
-channels as sRGB.
-
-## Do SwiftUI and UIKit preserve Display P3 output?
-
-Not through the built-in convenience adapters. `PaletteColor.resolve(in:)`,
-`UIColor(_:)`, and ``PaletteColor/cgColor`` all interpret the returned RGB
-channels as sRGB. This makes their behavior deterministic across UI layers.
-
-A quantized `.oklch` result cannot be reinterpreted as Display P3 by combining
-`colorSpaceUsed` with the raw channels; those channels have already been
-converted to sRGB. If your application requires P3 output, PaletteKit does not
-currently provide an end-to-end color-managed convenience path.
-
-An advanced caller that knows the input is genuinely Display P3 can select
-`.displayP3`, quantize those rasterized channels directly, and construct a P3
-platform color without using the built-in adapters. This mode does not verify
-or convert the source space, so validate the full path with representative
-wide-gamut assets.
+Any image ImageIO or Core Graphics can draw is converted to sRGB or Display P3
+in the same step that reduces it, so these images need no special handling.

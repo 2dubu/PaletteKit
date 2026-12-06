@@ -1,151 +1,108 @@
-# Options
+# Configuring an Extraction
 
-Tune extraction via ``ExtractionOptions``.
+Choose how many colors to return, which pixels to leave out, and how large an
+image to read.
 
 ## Overview
 
-Every public method on ``PaletteExtractor`` accepts an ``ExtractionOptions``.
-The defaults follow color-thief v3's familiar color-count, quality, OKLCH, and
-white-filter values. PaletteKit is an independent implementation, so exact
-palette parity is not guaranteed.
-
-### Quality and size
+Every ``PaletteExtractor`` method takes a ``PaletteExtractor/Configuration``.
+The defaults suit photographs, so create one and change only what you need:
 
 ```swift
-ExtractionOptions(
-    colorCount: 6,
-    quality: .stride(5),                       // every 5th pixel
-    downsample: .automatic(maxPixels: 500_000) // CGImageSource thumbnail
-)
+var configuration = PaletteExtractor.Configuration()
+configuration.maximumColorCount = 6
+configuration.minimumSaturation = 0.15
+
+let palette = try await PaletteExtractor().palette(from: source, configuration: configuration)
 ```
 
-- `quality` is a stride multiplier. `.stride(1)` samples every pixel;
-  `.stride(10)` (the default) is typically fast enough and still
-  representative.
-- For `Data` and URL sources, `downsample` first asks ImageIO for a thumbnail
-  through `CGImageSourceCreateThumbnailAtIndex`. ImageIO can fall back to a
-  full decode if thumbnail creation fails. A `CGImage` source is already
-  decoded before PaletteKit receives it and is resized when needed.
+| Property | Default | Meaning |
+| --- | --- | --- |
+| ``PaletteExtractor/Configuration/maximumColorCount`` | `10` | The most colors a palette holds, from 1 through 256 |
+| ``PaletteExtractor/Configuration/ignoresWhite`` | `true` | Whether near-white pixels are left out |
+| ``PaletteExtractor/Configuration/whiteThreshold`` | `250` | A pixel is white when all three channels exceed this |
+| ``PaletteExtractor/Configuration/alphaThreshold`` | `125` | The lowest alpha a pixel needs to count |
+| ``PaletteExtractor/Configuration/minimumSaturation`` | `0` | The lowest HSV saturation a pixel needs to count, from 0 through 1 |
+| ``PaletteExtractor/Configuration/fallbackStrategy`` | `.relax` | What happens when the filters leave no pixels |
+| ``PaletteExtractor/Configuration/maximumPixelSize`` | `256` | The longest edge the image is read at, or `nil` for full resolution |
 
-### Filtering
+## Choose the number of colors
+
+``PaletteExtractor/Configuration/maximumColorCount`` is an upper bound. An
+image with fewer distinct colors returns fewer, and when it has no more
+distinct colors than the count, the palette is exactly those colors.
+
+A larger count splits broad areas into more colors. It does not find rare
+colors first; for a color that stands out, read a swatch. Swatches ignore the
+count.
+
+A value outside 1 through 256 throws ``PaletteError/invalidConfiguration(reason:)``.
+
+## Leave pixels out
+
+Three filters decide which pixels count:
+
+- **White.** Backgrounds of product photos and scans are often white and
+  would otherwise dominate. With
+  ``PaletteExtractor/Configuration/ignoresWhite`` on, a pixel whose red, green,
+  and blue all exceed ``PaletteExtractor/Configuration/whiteThreshold`` is
+  left out.
+- **Transparency.** A pixel whose alpha is below
+  ``PaletteExtractor/Configuration/alphaThreshold`` is left out, and a fully
+  transparent pixel never counts. A translucent pixel that passes contributes
+  its own color, not that color darkened toward black.
+- **Saturation.** Raise ``PaletteExtractor/Configuration/minimumSaturation``
+  to leave out grays and near-grays.
 
 ```swift
-ExtractionOptions(
-    ignoreWhite: true,
-    whiteThreshold: 240,
-    alphaThreshold: 50,
-    minSaturation: 0.1,
-    fallbackStrategy: .relax
-)
+// Keep white, for an image where white is a color you care about.
+configuration.ignoresWhite = false
+
+// Only clearly colored pixels.
+configuration.minimumSaturation = 0.3
 ```
 
-- `fallbackStrategy: .relax` retries the filter chain with progressively
-  looser settings if all pixels are removed, finally returning the image
-  average. Use `.fail` to throw ``PaletteError/allPixelsFiltered`` instead.
+## Decide what happens when nothing is left
 
-### Color space
+A white logo on a white background, or a gray photo with a saturation floor,
+can lose every pixel to the filters.
+``PaletteExtractor/Configuration/fallbackStrategy`` decides what happens then:
+
+- ``FallbackStrategy/relax`` tries again without the white filter, and then
+  without any filter. An extraction throws only when the image has no visible
+  pixel at all.
+- ``FallbackStrategy/fail`` throws ``PaletteError/allPixelsFiltered``, which
+  lets you tell "no matching pixels" apart from a result.
+
+## Choose the size the image is read at
+
+PaletteKit reduces an image so that its longest edge is
+``PaletteExtractor/Configuration/maximumPixelSize`` pixels before it reads the
+colors. At the default of 256, a palette differs from the full-resolution one
+by about a third of the smallest difference people can see, and the extraction
+takes a fraction of the time, because most of the time goes to decoding.
 
 ```swift
-ExtractionOptions(colorSpace: .oklch)   // default
-ExtractionOptions(colorSpace: .sRGB)    // direct RGB-space MMCQ
+// More detail, for images with small but important areas of color.
+configuration.maximumPixelSize = 512
+
+// Every pixel of the original.
+configuration.maximumPixelSize = nil
 ```
 
-Display P3 input is auto-detected. When `colorSpace == .oklch`, sampled pixels
-use the matching sRGB-to-OKLCH or Display P3-to-OKLCH conversion before
-quantization. Returned `PaletteColor` values are untagged 8-bit RGB, and the
-default path converts them back to sRGB. `colorSpaceUsed` can still record a P3
-input; it is not an embedded output profile. The built-in SwiftUI/UIKit
-adapters emit sRGB. See <doc:ColorSpaces> for the exact pipeline and output
-boundary.
+Values below 64 are raised to 64, an image is never enlarged, and a value that
+is not positive throws ``PaletteError/invalidConfiguration(reason:)``.
 
-### Choosing an `ImageSource`
+A HEIC file that stores a thumbnail at least as large as the requested size,
+as iPhone photos do, is read from that thumbnail. This is many times faster
+than decoding the photo and gives a nearly identical image. Pass a larger size
+or `nil` to read the photo itself.
 
-`ImageSource` controls where pixels come from. The right case depends on
-where the bytes already live:
+## Use the same configuration for the async views
 
-- `.data(_)` — bytes you already hold in memory or fetched over the network.
-  PaletteKit constructs the `CGImageSource` directly from `Data`, skipping a
-  file-system hop.
-- `.url(_)` — file on disk. ImageIO reads from the file URL without requiring
-  the caller to create a `Data` value first.
-- `.cgImage(_)` — you've already decoded a `CGImage` somewhere else
-  (e.g. AppKit/UIKit gave you one). PaletteKit re-uses it as-is.
-
-If you're holding `Data` and have a choice, prefer `.data(_)`.
-
-### Choosing accuracy vs speed
-
-There are two common goals; pick the row that matches yours.
-
-| You want… | `quality` | `downsample` | Notes |
-| --- | --- | --- | --- |
-| **A palette with defaults** | default | default | Samples every tenth pixel. |
-| **Sample every source pixel** | `.highest` | `.disabled` | Highest input detail and the most CPU work. |
+``AsyncPaletteGraphic`` and ``AsyncPaletteGraphicView`` take the same value as
+`extractionConfiguration`, and include it in their cache key:
 
 ```swift
-// Default — MMCQ with up to about 1M raster pixels:
-ExtractionOptions()
-
-// Every source pixel:
-ExtractionOptions(quality: .highest, downsample: .disabled)
-
-// Custom quantizer:
-ExtractionOptions(quantizer: .custom(MyQuantizer()))
+AsyncPaletteGraphic(image: .url(url), extractionConfiguration: configuration)
 ```
-
-See <doc:PerformanceTuning> for the measurement workflow.
-
-### SwiftUI integration
-
-`PaletteColor` conforms to `ShapeStyle` (iOS 17+), so it can be used directly
-with any `ShapeStyle`-accepting modifier without an adapter call:
-
-```swift
-let palette = try await extractor.palette(
-    from: .data(imageData),
-    options: ExtractionOptions(colorCount: 16)
-)
-let swatches = SwatchClassifier().classify(palette: palette)
-
-Rectangle()
-    .fill(palette.dominant ?? .black)
-
-if let vibrant = swatches.vibrant {
-    Text("Hello")
-        .foregroundStyle(vibrant.titleTextColor)
-}
-```
-
-Internally `resolve(in:)` produces a `Color.Resolved` tagged sRGB. `Color.Resolved`
-is Apple's concrete RGBA value type; SwiftUI converts it into the rendering
-pipeline without a context-dependent lookup.
-
-### UIKit integration
-
-For UIKit, use the `UIColor(_:)` convenience initializer:
-
-```swift
-let palette = try await extractor.palette(from: .data(imageData))
-
-let label = UILabel()
-label.textColor = UIColor(palette.dominant ?? .black)
-
-// For Core Graphics drawing (CALayer, CGContext) — direct, no UIColor hop:
-layer.backgroundColor = palette.dominant?.cgColor
-```
-
-### Timings
-
-```swift
-let palette = try await extractor.palette(
-    from: source,
-    options: ExtractionOptions(collectTimings: true)
-)
-palette.timings?.decode
-palette.timings?.quantize
-palette.timings?.quantizerUsed // "MMCQ-CPU"
-```
-
-Setting `collectTimings: true` populates ``ExtractionTimings`` on the
-result. Leave it `false` in production when you do not need per-stage
-durations.

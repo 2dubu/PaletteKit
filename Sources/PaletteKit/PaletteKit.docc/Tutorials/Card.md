@@ -1,15 +1,14 @@
 # Generating Palette Graphics
 
-Render a palette-driven gradient + grain graphic that callers compose into
-cards, posters, share assets, or any layout.
+Draw a gradient with film grain, a mesh gradient, or a moving gradient from a
+palette.
 
 ## Overview
 
-``PaletteGraphic`` (SwiftUI) and ``PaletteGraphicView`` (UIKit) take an
-extracted ``Palette`` plus an optional ``SwatchMap`` and produce a
-rectangular, palette-themed graphic. The two views share the same Core
-Image / Core Graphics pipeline so output is pixel-equivalent across
-SwiftUI and UIKit.
+``PaletteGraphic`` in SwiftUI and ``PaletteGraphicView`` in UIKit take a
+``Palette`` and, optionally, a ``SwatchMap``, and draw a rectangle of color
+that suits the image the palette came from. Both views use the same renderer,
+so they produce the same pixels.
 
 ## SwiftUI
 
@@ -63,24 +62,37 @@ NSLayoutConstraint.activate([
     view.centerYAnchor.constraint(equalTo: container.centerYAnchor)
 ])
 
-// Update at runtime — auto re-renders on the next layout pass.
+// Changes take effect on the next layout pass.
 view.configuration.colorCount = .four
 view.palette = newPalette
 ```
 
-## Configuration axes
+## Configuration
 
-- ``GradientDirection`` — `.linear` (diagonal flow with custom start/end
-  anchors via `UnitPoint`) or `.radial` (concentric rings from upper-right).
-- ``ColorCount`` — `.two`/`.three`/`.four`/`.five`. First and last colors
-  are anchored to the strategy's resolved center / edge; middle colors are
-  added cumulatively (raising the count adds one without disturbing the
-  others).
-- ``SwatchStrategy`` — `.vibrant` (vibrant → darkVibrant), `.contrast`
-  (lightVibrant → darkMuted, max luminance range), `.muted` (muted →
-  darkMuted, subdued tone).
-- ``GrainStyle`` — `.none`/`.subtle`/`.standard`/`.heavy` film-grain
-  intensity.
+``PaletteGraphic/Configuration`` has four settings:
+
+- ``GradientDirection`` is `.linear`, which runs between two unit points you
+  choose, or `.radial`, which spreads from the upper right.
+- ``ColorCount`` is the number of colors in the gradient, from two through
+  five. The first and last come from the swatch strategy, and raising the
+  count adds colors between them without changing the ones already there.
+- ``SwatchStrategy`` picks the two anchor colors: `.vibrant` runs from the
+  vibrant swatch to the dark vibrant one, `.contrast` from light vibrant to
+  dark muted for the widest range of lightness, and `.muted` from muted to
+  dark muted.
+- ``GrainStyle`` is the amount of film grain: `.none`, `.subtle`,
+  `.standard`, or `.heavy`.
+
+The option types have no display names. To show them in a picker, label the
+cases yourself:
+
+```swift
+Picker("Grain", selection: $grain) {
+    ForEach(GrainStyle.allCases, id: \.self) { style in
+        Text(label(for: style)).tag(style)
+    }
+}
+```
 
 ## Shape clipping
 
@@ -94,17 +106,15 @@ Apply a non-rectangular silhouette through standard clipping:
 
 ## Performance
 
-The renderer memoizes `CGImage` outputs in a bounded `NSCache`, so repeated
-body invalidations with the same configuration return instantly. First
-render at a new (configuration, size) pair takes approximately 10–30 ms
-on contemporary devices for a 1080×1080 surface.
+The renderer keeps the images it has drawn in a cache, so drawing again with
+the same palette, configuration, and size costs nothing. A graphic with
+`grain: .none` skips the grain pass.
 
-## Async loading
+## Start from an image
 
-For the common case of loading from a URL, use ``AsyncPaletteGraphic``
-(SwiftUI) or ``AsyncPaletteGraphicView`` (UIKit) to skip the explicit
-``PaletteExtractor`` step. See <doc:AsyncLoading> for details on caching,
-transitions, and error handling.
+When you have an image rather than a palette, ``AsyncPaletteGraphic`` and
+``AsyncPaletteGraphicView`` extract the palette for you. See
+<doc:AsyncLoading> for caching, transitions, and failures.
 
 ```swift
 AsyncPaletteGraphic(image: .url(url)) {
@@ -114,10 +124,11 @@ AsyncPaletteGraphic(image: .url(url)) {
 .clipShape(RoundedRectangle(cornerRadius: 24))
 ```
 
-## Mesh gradient (iOS 18+)
+## Mesh gradient
 
-For a softer, multi-directional gradient, use ``PaletteMeshGraphic``. It is
-a SwiftUI primitive built on top of Apple's native `MeshGradient` (iOS 18+):
+For a softer gradient that changes in every direction, use
+``PaletteMeshGraphic``, which draws with SwiftUI's `MeshGradient` and needs
+iOS 18:
 
 ```swift
 PaletteMeshGraphic(palette: palette)
@@ -125,17 +136,17 @@ PaletteMeshGraphic(palette: palette)
     .clipShape(RoundedRectangle(cornerRadius: 24))
 ```
 
-Unlike ``PaletteGraphic``, ``PaletteMeshGraphic`` does **not** take a
-``SwatchMap`` — it allocates slots proportional to each palette color's
-population, so the mesh inherits the source photo's color dominance
-directly. Callers who only need a mesh can skip the extra
-`extractor.swatches(from:)` call.
+``PaletteMeshGraphic`` takes no swatches. It gives each palette color a
+number of control points in proportion to its population, so the mesh keeps
+the balance of colors in the image, and the same palette always draws the
+same mesh.
 
-Tune the result with ``PaletteMeshGraphic/Configuration``:
+``PaletteMeshGraphic/GridSize`` sets the number of control points: `.compact`
+is 2 by 2, `.standard` is 3 by 3, and `.rich` is 4 by 4. Larger grids look
+smoother and need a palette with more distinct colors.
 
-- ``PaletteMeshGraphic/GridSize`` — `.compact` (2×2), `.standard` (3×3,
-  default), `.rich` (4×4). Larger grids read smoother but need a more
-  color-diverse palette.
+A ``PaletteMeshGraphic`` is a picture of a palette. To draw a picture of the
+image itself as a placeholder, see <doc:ImageMeshPlaceholders>.
 
 For a static `UIImage` (sharing, caching), call
 ``PaletteMeshGraphic/makeImage(size:scale:)``:
@@ -145,5 +156,22 @@ let image: UIImage? = PaletteMeshGraphic(palette: palette)
     .makeImage(size: CGSize(width: 1080, height: 1080))
 ```
 
-> Tip: ``PaletteMeshGraphic/makeImage(size:scale:)`` must be called from
-> the main actor (it uses SwiftUI's `ImageRenderer`).
+``PaletteMeshGraphic/makeImage(size:scale:)`` runs on the main actor, because
+it uses SwiftUI's `ImageRenderer`.
+
+## Moving gradient
+
+``AnimatedPaletteGraphic`` drifts the palette's colors slowly around the
+frame. It holds a still frame when Reduce Motion or Low Power Mode is on, and
+stops drawing while it is hidden or off screen.
+
+```swift
+AnimatedPaletteGraphic(
+    palette: palette,
+    configuration: .init(colorCount: .three, speed: .regular)
+)
+.frame(width: 320, height: 420)
+.clipShape(RoundedRectangle(cornerRadius: 24))
+```
+
+In UIKit, use ``AnimatedPaletteGraphicView``.

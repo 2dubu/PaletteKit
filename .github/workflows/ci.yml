@@ -185,6 +185,19 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "$RUNNER_TEMP/PaletteKitCore.xcresult"
 
+      # The benchmark app uses only the public API, so building it also
+      # checks that the API it measures still exists.
+      - name: Build the on-device benchmark app
+        timeout-minutes: 5
+        run: |
+          command -v xcodegen > /dev/null || brew install xcodegen
+          xcodegen generate --spec Examples/DeviceBench/project.yml
+          xcodebuild build \
+            -project Examples/DeviceBench/DeviceBench.xcodeproj \
+            -scheme DeviceBench \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: Collect simulator diagnostics
         if: failure() || cancelled()
         timeout-minutes: 2

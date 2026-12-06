@@ -75,6 +75,10 @@ algorithms, allocations, or image processing:
 Avoid brittle wall-clock assertions in unit tests. Use benchmarks for timing
 and unit tests for correctness and progress guarantees.
 
+Measure on a device, not a simulator: `Examples/DeviceBench` builds, installs
+and runs a Release benchmark on a connected iPhone from one command and prints
+a summary. See its README.
+
 ## Public API and Compatibility
 
 - Preserve source compatibility unless a breaking change has been discussed

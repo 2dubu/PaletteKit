@@ -85,7 +85,7 @@ time.
   and after. Because an extraction frees its buffers before returning,
   `peak_during_bytes` comes from one more untimed run that is polled every
   millisecond.
-- `imagemesh`: `ImageMesh(fitting:columns:rows:)` on each encoded image for a 4×4
+- `thumbnailmesh`: `ThumbnailMesh(fitting:columns:rows:)` on each encoded image for a 4×4
   and a 4×3 grid, which includes decoding, and `makeCGImage(width:height:)` at
   64 pixels and at 360×240.
 - `decode`: ImageIO on the same encoded images: thumbnails with a maximum pixel

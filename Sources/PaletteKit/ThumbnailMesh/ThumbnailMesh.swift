@@ -1,27 +1,27 @@
 import CoreGraphics
 import Foundation
 
-/// A mesh gradient fitted to an image: a small grid of control colors that,
-/// blended smoothly, approximates where the image's colors are.
+/// A thumbnail of an image in the form of a mesh gradient: a small grid of
+/// control colors that, blended smoothly, shows where the image's colors are.
 ///
-/// An `ImageMesh` is meant as a placeholder shown while the image itself
-/// loads. It is built once from the image, typically on a server or when the
-/// image is saved, and travels as a few dozen bytes through ``data``:
+/// A `ThumbnailMesh` is meant as a placeholder shown while the image itself
+/// loads. It is built once from the image, when the image is saved or
+/// uploaded, and travels with it as a few dozen bytes through ``data``:
 ///
 /// ```swift
-/// let mesh = try await ImageMesh(fitting: .url(imageURL))
+/// let mesh = try await ThumbnailMesh(fitting: .url(imageURL))
 /// let bytes = mesh.data            // 27 bytes for the default 4×4 grid
 ///
 /// // Later, before the image has loaded:
-/// if let mesh = ImageMesh(data: bytes) {
-///     ImageMeshPlaceholder(mesh)
+/// if let mesh = ThumbnailMesh(data: bytes) {
+///     ThumbnailMeshGraphic(mesh)
 /// }
 /// ```
 ///
 /// The control colors are chosen by least squares, so the rendered gradient
 /// is as close to the image as a mesh of that size can be, and the grid lines
 /// move toward where the image changes most.
-public struct ImageMesh: Sendable, Hashable {
+public struct ThumbnailMesh: Sendable, Hashable {
     /// The grid sizes a mesh supports along each axis.
     public static let supportedGridSizes = 2...6
 
@@ -87,13 +87,13 @@ public struct ImageMesh: Sendable, Hashable {
     ) throws {
         guard Self.supportedGridSizes.contains(columns), Self.supportedGridSizes.contains(rows) else {
             throw PaletteError.invalidConfiguration(
-                reason: "An image mesh needs 2 to 6 columns and rows; got \(columns) by \(rows)."
+                reason: "A thumbnail mesh needs 2 to 6 columns and rows; got \(columns) by \(rows)."
             )
         }
         try Task.checkCancellation()
-        let image = try rasterize(ImageMeshFitter.workingEdge)
+        let image = try rasterize(ThumbnailMeshFitter.workingEdge)
         try Task.checkCancellation()
-        self = ImageMeshFitter.fit(image, columns: columns, rows: rows)
+        self = ThumbnailMeshFitter.fit(image, columns: columns, rows: rows)
     }
 
     init(columnSteps: [UInt8], rowSteps: [UInt8], colorLevels: [SIMD3<UInt8>]) {
@@ -111,3 +111,7 @@ public struct ImageMesh: Sendable, Hashable {
     /// The highest value of a four-bit color channel.
     static let maxColorLevel = 15
 }
+
+/// The earlier name of ``ThumbnailMesh``.
+@available(*, deprecated, renamed: "ThumbnailMesh")
+public typealias ImageMesh = ThumbnailMesh

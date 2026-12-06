@@ -50,9 +50,9 @@ For lists, extract when the image arrives rather than when a cell appears, and
 keep the result with your model. ``AsyncPaletteGraphic`` caches results for
 you; see <doc:AsyncLoading>.
 
-## Image meshes
+## Thumbnail meshes
 
-Fitting an ``ImageMesh`` costs about the same as an extraction, because it is
+Fitting a ``ThumbnailMesh`` costs about the same as an extraction, because it is
 also dominated by decoding: 3.7 ms on an iPhone 12 mini and 2.0 ms on an
 iPhone 18 Pro for a 1 MP JPEG. Fit a mesh once, when the image is created or
 uploaded, and store its 27 bytes. Drawing a stored mesh needs no decoding.

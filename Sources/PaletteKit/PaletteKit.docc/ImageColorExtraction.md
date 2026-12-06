@@ -59,7 +59,7 @@ func dominantColor(of image: UIImage) async throws -> PaletteColor {
 ```
 
 The image is read with its orientation applied. That matters for
-``ImageMesh``, which records where colors are: passing `image.cgImage` instead
+``ThumbnailMesh``, which records where colors are: passing `image.cgImage` instead
 drops the orientation, so a photo taken in portrait would give a mesh lying on
 its side.
 

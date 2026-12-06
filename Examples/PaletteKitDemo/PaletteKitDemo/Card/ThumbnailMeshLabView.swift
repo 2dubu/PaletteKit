@@ -2,13 +2,13 @@ import PaletteKit
 import SwiftUI
 import UIKit
 
-/// Shows an image next to the ``ImageMesh`` placeholder fitted to it.
-struct ImageMeshLabView: View {
+/// Shows an image next to the ``ThumbnailMesh`` placeholder fitted to it.
+struct ThumbnailMeshLabView: View {
     let imageData: Data
     let originalImage: UIImage
 
     @State private var grid: Grid = .fourByFour
-    @State private var mesh: ImageMesh?
+    @State private var mesh: ThumbnailMesh?
     @State private var fitDuration: Duration?
     @State private var errorMessage: String?
 
@@ -44,7 +44,7 @@ struct ImageMeshLabView: View {
                     }
                     tile("Placeholder") {
                         if let mesh {
-                            ImageMeshPlaceholder(mesh)
+                            ThumbnailMeshGraphic(mesh)
                         } else {
                             Color.secondary.opacity(0.15)
                         }
@@ -69,7 +69,7 @@ struct ImageMeshLabView: View {
             }
             .padding()
         }
-        .navigationTitle("Image Mesh")
+        .navigationTitle("Thumbnail Mesh")
         .task(id: grid) { await fit() }
     }
 
@@ -85,7 +85,7 @@ struct ImageMeshLabView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func details(for mesh: ImageMesh) -> some View {
+    private func details(for mesh: ThumbnailMesh) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             LabeledContent("Size", value: "\(mesh.data.count) bytes")
             if let fitDuration {
@@ -115,7 +115,7 @@ struct ImageMeshLabView: View {
         do {
             let clock = ContinuousClock()
             let start = clock.now
-            let fitted = try await ImageMesh(
+            let fitted = try await ThumbnailMesh(
                 fitting: .data(imageData),
                 columns: isLandscape ? sides.long : sides.short,
                 rows: isLandscape ? sides.short : sides.long

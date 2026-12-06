@@ -36,9 +36,9 @@ struct ContentView: View {
 
                     if let imageData, let uiImage {
                         NavigationLink {
-                            ImageMeshLabView(imageData: imageData, originalImage: uiImage)
+                            ThumbnailMeshLabView(imageData: imageData, originalImage: uiImage)
                         } label: {
-                            Label("Image Mesh Placeholder", systemImage: "square.grid.3x3.square")
+                            Label("Thumbnail Mesh Placeholder", systemImage: "square.grid.3x3.square")
                         }
                     }
 

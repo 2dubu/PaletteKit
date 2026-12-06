@@ -1,6 +1,6 @@
 import Foundation
 
-extension ImageMesh {
+extension ThumbnailMesh {
     /// A compact binary form of the mesh, suitable for storing next to an
     /// image URL or sending in an API response.
     ///
@@ -59,12 +59,12 @@ extension ImageMesh {
     }
 }
 
-extension ImageMesh: Codable {
+extension ThumbnailMesh: Codable {
     /// Decodes the mesh from its ``data``, which JSON carries as Base64.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
-        guard let mesh = ImageMesh(data: try container.decode(Data.self)) else {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "The data does not describe an image mesh.")
+        guard let mesh = ThumbnailMesh(data: try container.decode(Data.self)) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "The data does not describe a thumbnail mesh.")
         }
         self = mesh
     }

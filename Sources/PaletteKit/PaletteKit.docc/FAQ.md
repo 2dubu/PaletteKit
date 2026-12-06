@@ -5,10 +5,10 @@ spaces, and platform support.
 
 ## Which platforms does PaletteKit support?
 
-iOS 17 and macOS 14 and later. Color extraction and ``ImageMesh`` work on
+iOS 17 and macOS 14 and later. Color extraction and ``ThumbnailMesh`` work on
 both. ``PaletteGraphic``, ``AnimatedPaletteGraphic``, the async views, and
 ``PaletteCache`` need UIKit. ``PaletteMeshGraphic`` needs iOS 18.
-``ImageMeshPlaceholder`` draws with `MeshGradient` on iOS 18 and macOS 15, and
+``ThumbnailMeshGraphic`` draws with `MeshGradient` on iOS 18 and macOS 15, and
 with a bitmap that looks the same on earlier systems. The optional
 `PaletteKitInsights` product needs iOS 26 or macOS 26.
 
@@ -59,7 +59,7 @@ networking code and pass the bytes as ``ImageSource/data(_:)``.
 ## Can I pass a UIImage or a SwiftUI Image?
 
 Pass a `UIImage` directly to any ``PaletteExtractor`` method or to
-``ImageMesh``; its orientation is applied. A SwiftUI `Image` does not expose
+``ThumbnailMesh``; its orientation is applied. A SwiftUI `Image` does not expose
 its pixels; keep the data, file, `UIImage`, or `CGImage` it was made from, and
 pass a `CGImage` as ``ImageSource/cgImage(_:)``.
 
@@ -89,14 +89,14 @@ contrast ratio of at least 4.5, the WCAG minimum for body text, because the
 ratios against black and against white multiply to 21. It does not always
 reach 7, the enhanced level; ``PaletteColor/contrast`` gives both ratios.
 
-## How does an image mesh compare with BlurHash and ThumbHash?
+## How does a thumbnail mesh compare with BlurHash and ThumbHash?
 
 All three describe an image in 20 to 30 bytes. BlurHash and ThumbHash decode
-into a small bitmap that the app scales up. An ``ImageMesh`` is drawn by the
+into a small bitmap that the app scales up. A ``ThumbnailMesh`` is drawn by the
 system's mesh gradient at any size, with no bitmap to decode, and its colors
 are fitted to the image by least squares. At 21 bytes it is level with
 ThumbHash and closer to the image than BlurHash, and at 27 bytes it is closer
-than both; <doc:ImageMeshPlaceholders> has the numbers.
+than both; <doc:ImagePlaceholders> has the numbers.
 
 ## Does PaletteKit use the GPU?
 

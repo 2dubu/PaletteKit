@@ -1,12 +1,12 @@
 import CoreGraphics
 import Foundation
 
-extension ImageMesh {
+extension ThumbnailMesh {
     /// Renders the mesh into a bitmap.
     ///
     /// Use this where SwiftUI's `MeshGradient` is unavailable, such as in a
     /// `CALayer`, a UIKit view, or on iOS 17. The result uses the same smooth
-    /// blending ``ImageMeshPlaceholder`` shows, so a small bitmap scaled up
+    /// blending ``ThumbnailMeshGraphic`` shows, so a small bitmap scaled up
     /// by the system looks the same as a large one.
     ///
     /// - Parameters:
@@ -16,7 +16,7 @@ extension ImageMesh {
     ///   positive or the bitmap cannot be created.
     public func makeCGImage(width: Int, height: Int) -> CGImage? {
         guard width > 0, height > 0 else { return nil }
-        let pixels = ImageMeshRasterizer.render(self, width: width, height: height)
+        let pixels = ThumbnailMeshRasterizer.render(self, width: width, height: height)
         guard let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
         return CGImage(
             width: width,
@@ -37,13 +37,13 @@ extension ImageMesh {
 }
 
 /// Evaluates a mesh at every pixel with the blending the fitter assumes.
-enum ImageMeshRasterizer {
+enum ThumbnailMeshRasterizer {
     /// - Returns: RGBA bytes in row order from the top; alpha is always 255.
-    static func render(_ mesh: ImageMesh, width: Int, height: Int) -> [UInt8] {
-        let horizontal = ImageMeshFitter.weights(steps: mesh.columnSteps, pixelCount: width)
-        let vertical = ImageMeshFitter.weights(steps: mesh.rowSteps, pixelCount: height)
+    static func render(_ mesh: ThumbnailMesh, width: Int, height: Int) -> [UInt8] {
+        let horizontal = ThumbnailMeshFitter.weights(steps: mesh.columnSteps, pixelCount: width)
+        let vertical = ThumbnailMeshFitter.weights(steps: mesh.rowSteps, pixelCount: height)
         let colors = mesh.colorLevels.map {
-            SIMD3(Double($0.x), Double($0.y), Double($0.z)) * (255 / Double(ImageMesh.maxColorLevel))
+            SIMD3(Double($0.x), Double($0.y), Double($0.z)) * (255 / Double(ThumbnailMesh.maxColorLevel))
         }
 
         // Each pixel draws on at most two columns; find them once per column

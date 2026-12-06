@@ -1,11 +1,11 @@
 import Foundation
 import PaletteKit
 
-/// Measures how long it takes to fit an `ImageMesh` to each encoded test image and to render
+/// Measures how long it takes to fit a `ThumbnailMesh` to each encoded test image and to render
 /// it into a bitmap.
-struct ImageMeshExperiment: Experiment {
-    let name = "imagemesh"
-    let summary = "ImageMesh fit and bitmap render time"
+struct ThumbnailMeshExperiment: Experiment {
+    let name = "thumbnailmesh"
+    let summary = "ThumbnailMesh fit and bitmap render time"
 
     private static let fitRuns = 7
     private static let renderRuns = 20
@@ -29,10 +29,10 @@ struct ImageMeshExperiment: Experiment {
         let dataBytes: Int
         let warmupRuns: Int
         let runs: Int
-        /// The duration measured around `ImageMesh.init(fitting:columns:rows:)`, which includes decoding.
+        /// The duration measured around `ThumbnailMesh.init(fitting:columns:rows:)`, which includes decoding.
         let fitMs: TimingSummary
         let renderRuns: Int
-        /// `ImageMesh.makeCGImage(width:height:)` at each size in `renderSizes`, keyed by its name.
+        /// `ThumbnailMesh.makeCGImage(width:height:)` at each size in `renderSizes`, keyed by its name.
         let renderMs: [String: TimingSummary]
     }
 
@@ -59,11 +59,11 @@ struct ImageMeshExperiment: Experiment {
                 let rows = isLandscape ? grid.short : grid.long
                 do {
                     // The warm-up run absorbs first-use costs such as ImageIO plug-in loading.
-                    var mesh = try await ImageMesh(fitting: source, columns: columns, rows: rows)
+                    var mesh = try await ThumbnailMesh(fitting: source, columns: columns, rows: rows)
                     var fitSamples: [Double] = []
                     for _ in 0..<Self.fitRuns {
                         let start = Timing.clock.now
-                        mesh = try await ImageMesh(fitting: source, columns: columns, rows: rows)
+                        mesh = try await ThumbnailMesh(fitting: source, columns: columns, rows: rows)
                         fitSamples.append(Timing.milliseconds(Timing.clock.now - start))
                     }
 
@@ -72,7 +72,7 @@ struct ImageMeshExperiment: Experiment {
                         let width = isLandscape ? size.long : size.short
                         let height = isLandscape ? size.short : size.long
                         guard mesh.makeCGImage(width: width, height: height) != nil else {
-                            throw BenchError("ImageMesh could not render a \(width) by \(height) bitmap.")
+                            throw BenchError("ThumbnailMesh could not render a \(width) by \(height) bitmap.")
                         }
                         let samples = Timing.repeated(runs: Self.renderRuns) {
                             mesh.makeCGImage(width: width, height: height)

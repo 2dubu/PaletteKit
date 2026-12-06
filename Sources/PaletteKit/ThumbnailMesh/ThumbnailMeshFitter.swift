@@ -8,7 +8,7 @@ import Foundation
 /// linear least-squares problem. The lines themselves are found by
 /// alternating between the axes: with the rows held in place every allowed
 /// arrangement of the columns is tried, then the same for the rows.
-enum ImageMeshFitter {
+enum ThumbnailMeshFitter {
     /// The longest edge the image is reduced to before fitting. A mesh cannot
     /// express detail anywhere near this fine.
     static let workingEdge = 96
@@ -21,7 +21,7 @@ enum ImageMeshFitter {
     /// axis react to where the other one settled.
     private static let sweeps = 2
 
-    static func fit(_ image: RasterImage, columns: Int, rows: Int) -> ImageMesh {
+    static func fit(_ image: RasterImage, columns: Int, rows: Int) -> ThumbnailMesh {
         let target = Target(image)
         var columnSteps = initialSteps(count: columns)
         var rowSteps = initialSteps(count: rows)
@@ -30,7 +30,7 @@ enum ImageMeshFitter {
             rowSteps = target.bestSteps(startingFrom: rowSteps, along: .vertical, across: columnSteps)
         }
         let colors = target.colors(columnSteps: columnSteps, rowSteps: rowSteps)
-        return ImageMesh(columnSteps: columnSteps, rowSteps: rowSteps, colorLevels: colors.map(quantize))
+        return ThumbnailMesh(columnSteps: columnSteps, rowSteps: rowSteps, colorLevels: colors.map(quantize))
     }
 
     /// The best control colors for fixed grid lines, before quantization.
@@ -40,7 +40,7 @@ enum ImageMeshFitter {
 
     /// Evenly spaced lines, rounded to whole steps.
     static func initialSteps(count: Int) -> [UInt8] {
-        (0..<count).map { UInt8((Double($0 * ImageMesh.stepsPerAxis) / Double(count - 1)).rounded()) }
+        (0..<count).map { UInt8((Double($0 * ThumbnailMesh.stepsPerAxis) / Double(count - 1)).rounded()) }
     }
 
     /// Every way to place `count` lines from the first step to the last while
@@ -50,12 +50,12 @@ enum ImageMeshFitter {
         func extend(_ steps: [UInt8]) {
             let remaining = count - steps.count
             if remaining == 1 {
-                result.append(steps + [UInt8(ImageMesh.stepsPerAxis)])
+                result.append(steps + [UInt8(ThumbnailMesh.stepsPerAxis)])
                 return
             }
             let first = Int(steps.last!) + minimumGap
             // Leave room for the lines still to come.
-            let last = ImageMesh.stepsPerAxis - minimumGap * (remaining - 1)
+            let last = ThumbnailMesh.stepsPerAxis - minimumGap * (remaining - 1)
             guard first <= last else { return }
             for step in first...last { extend(steps + [UInt8(step)]) }
         }
@@ -71,7 +71,7 @@ enum ImageMeshFitter {
     /// `MeshGradient` blends colors when `smoothsColors` is on.
     static func weights(steps: [UInt8], pixelCount: Int) -> [[Double]] {
         var weights = [[Double]](repeating: [Double](repeating: 0, count: pixelCount), count: steps.count)
-        let positions = steps.map { Double($0) / Double(ImageMesh.stepsPerAxis) }
+        let positions = steps.map { Double($0) / Double(ThumbnailMesh.stepsPerAxis) }
         for pixel in 0..<pixelCount {
             let center = (Double(pixel) + 0.5) / Double(pixelCount)
             var lower = 0
@@ -88,7 +88,7 @@ enum ImageMeshFitter {
 
     private static func quantize(_ color: SIMD3<Double>) -> SIMD3<UInt8> {
         func level(_ value: Double) -> UInt8 {
-            UInt8((min(max(value, 0), 1) * Double(ImageMesh.maxColorLevel)).rounded())
+            UInt8((min(max(value, 0), 1) * Double(ThumbnailMesh.maxColorLevel)).rounded())
         }
         return SIMD3(level(color.x), level(color.y), level(color.z))
     }
@@ -106,8 +106,8 @@ private struct Target {
     init(_ image: RasterImage) {
         // An image narrower than the grid would leave control points with no
         // pixel to answer to. Repeating its pixels gives every point some.
-        let repeatX = (ImageMesh.stepsPerAxis + image.width - 1) / image.width
-        let repeatY = (ImageMesh.stepsPerAxis + image.height - 1) / image.height
+        let repeatX = (ThumbnailMesh.stepsPerAxis + image.width - 1) / image.width
+        let repeatY = (ThumbnailMesh.stepsPerAxis + image.height - 1) / image.height
         width = image.width * repeatX
         height = image.height * repeatY
 
@@ -150,13 +150,13 @@ private struct Target {
     /// is measurably better.
     func bestSteps(
         startingFrom steps: [UInt8],
-        along axis: ImageMeshFitter.Axis,
+        along axis: ThumbnailMeshFitter.Axis,
         across crossSteps: [UInt8]
     ) -> [UInt8] {
         let reduction = Reduction(self, along: axis, across: crossSteps)
         var best = steps
         var bestError = reduction.solve(steps: steps).error
-        for candidate in ImageMeshFitter.arrangements(count: steps.count) {
+        for candidate in ThumbnailMeshFitter.arrangements(count: steps.count) {
             let error = reduction.solve(steps: candidate).error
             // The margin keeps rounding noise from moving a line.
             if error < bestError - 1e-9 {
@@ -181,11 +181,11 @@ private struct Reduction {
     private let length: Int
     private let energy: Double
 
-    init(_ target: Target, along axis: ImageMeshFitter.Axis, across crossSteps: [UInt8]) {
+    init(_ target: Target, along axis: ThumbnailMeshFitter.Axis, across crossSteps: [UInt8]) {
         let horizontal = axis == .horizontal
         length = horizontal ? target.width : target.height
         let crossLength = horizontal ? target.height : target.width
-        let crossWeights = ImageMeshFitter.weights(steps: crossSteps, pixelCount: crossLength)
+        let crossWeights = ThumbnailMeshFitter.weights(steps: crossSteps, pixelCount: crossLength)
         crossGram = Self.gram(crossWeights)
         energy = target.energy
 
@@ -207,7 +207,7 @@ private struct Reduction {
     /// The best colors for lines at `steps` along the searched axis, as
     /// `colors[channel][crossPoint][point]`, and the squared error they leave.
     func solve(steps: [UInt8]) -> (colors: [[[Double]]], error: Double) {
-        let weights = ImageMeshFitter.weights(steps: steps, pixelCount: length)
+        let weights = ThumbnailMeshFitter.weights(steps: steps, pixelCount: length)
         let gram = Self.gram(weights)
         var explained = 0.0
         let colors = folded.map { channel -> [[Double]] in

@@ -131,5 +131,5 @@ do {
 
 - <doc:ChoosingAnExtractionResult> compares the three results.
 - <doc:Options> describes every configuration value.
-- <doc:ImageMeshPlaceholders> shows how to make a placeholder for an image.
+- <doc:ImagePlaceholders> shows how to make a placeholder for an image.
 - <doc:Card> and <doc:AsyncLoading> cover the palette graphics.

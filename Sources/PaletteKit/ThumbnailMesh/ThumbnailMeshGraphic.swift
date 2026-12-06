@@ -1,28 +1,31 @@
 import SwiftUI
 
-/// A view that shows an ``ImageMesh`` as a smooth gradient, for use while the
-/// image it was fitted to loads.
+/// A view that draws a ``ThumbnailMesh`` as a smooth gradient.
 ///
-/// The gradient fills the space it is given. Give it the image's frame, clip
-/// shape, and transition as you would the image itself:
+/// The most common use is as a placeholder while the image the mesh was
+/// fitted to loads. The gradient fills the space it is given, so give it the
+/// image's frame, clip shape, and transition as you would the image itself:
 ///
 /// ```swift
 /// AsyncImage(url: photo.url) { image in
 ///     image.resizable()
 /// } placeholder: {
-///     ImageMeshPlaceholder(photo.mesh)
+///     ThumbnailMeshGraphic(photo.mesh)
 /// }
 /// .aspectRatio(photo.aspectRatio, contentMode: .fit)
 /// ```
 ///
+/// The same view works as a backdrop that echoes an image, for example behind
+/// album art.
+///
 /// On iOS 18 and macOS 15 the view draws with `MeshGradient`. Earlier systems
-/// show a small bitmap from ``ImageMesh/makeCGImage(width:height:)`` scaled to
-/// fit, which looks the same.
-public struct ImageMeshPlaceholder: View {
-    private let mesh: ImageMesh
+/// show a small bitmap from ``ThumbnailMesh/makeCGImage(width:height:)``
+/// scaled to fit, which looks the same.
+public struct ThumbnailMeshGraphic: View {
+    private let mesh: ThumbnailMesh
 
-    /// Creates a placeholder that shows the given mesh.
-    public init(_ mesh: ImageMesh) {
+    /// Creates a view that draws the given mesh.
+    public init(_ mesh: ThumbnailMesh) {
         self.mesh = mesh
     }
 
@@ -49,8 +52,12 @@ public struct ImageMeshPlaceholder: View {
     private static let fallbackSize = 64
 }
 
+/// The earlier name of ``ThumbnailMeshGraphic``.
+@available(*, deprecated, renamed: "ThumbnailMeshGraphic")
+public typealias ImageMeshPlaceholder = ThumbnailMeshGraphic
+
 @available(iOS 18, macOS 15, *)
-extension ImageMesh {
+extension ThumbnailMesh {
     /// The control points with handles one third of the way along each grid
     /// edge. Those handles make every patch straight-edged and evenly
     /// parameterized, which is what the fitted colors assume; the default

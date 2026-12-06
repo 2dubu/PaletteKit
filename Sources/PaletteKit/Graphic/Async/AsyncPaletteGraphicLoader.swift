@@ -125,6 +125,22 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
     private var task: Task<Void, Never>?
     private var lastContext: ResolutionContext?
 
+    /// The phase to show for `context` before ``load(context:cache:)`` has
+    /// run for it.
+    ///
+    /// A view calls `load` from a task, one frame after it first appears.
+    /// Reporting a cached result here lets that first frame show the graphic
+    /// instead of the placeholder.
+    func phase(for context: ResolutionContext, cache: PaletteCache?) -> AsyncPaletteGraphicPhase {
+        // Only a loader that has not started anything looks ahead, so the
+        // cache key, which hashes `Data` sources, is computed at most once.
+        guard case .empty = phase, lastContext == nil,
+              let cache, context.isCacheable,
+              let entry = cache.entry(forKey: context.storageKey)
+        else { return phase }
+        return .success(palette: entry.palette, swatches: entry.swatches, fromCache: true)
+    }
+
     /// Trigger a load. Cache hit lands in `.success` synchronously; miss
     /// transitions to `.loading` and kicks off an extraction `Task`.
     /// Cancels any in-flight `Task` for a previous context.

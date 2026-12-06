@@ -29,4 +29,21 @@ public enum AsyncPaletteGraphicPhase: Sendable {
     /// any error UI they want.
     case failure(any Error)
 }
+
+extension AsyncPaletteGraphicPhase {
+    /// Which case this is, without its payload, for telling when the phase
+    /// moves from one case to another.
+    enum Kind: Hashable {
+        case empty, loading, success, failure
+    }
+
+    var kind: Kind {
+        switch self {
+        case .empty: return .empty
+        case .loading: return .loading
+        case .success: return .success
+        case .failure: return .failure
+        }
+    }
+}
 #endif

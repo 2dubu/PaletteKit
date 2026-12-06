@@ -32,13 +32,17 @@ internal enum PaletteMeshGraphicResolver {
 
     /// Stable `UInt64` derived from the palette's color sequence. Used as a
     /// `SplitMix64` seed so the same palette produces the same jitter pattern
-    /// across renders.
+    /// across renders and across launches.
     static func paletteSeed(palette: Palette) -> UInt64 {
-        var hasher = Hasher()
+        // FNV-1a. `Hasher` is seeded per process, which made the same palette
+        // render a different mesh on every launch.
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for color in palette.colors {
-            hasher.combine(color.rgb)
+            for byte in [color.rgb.r, color.rgb.g, color.rgb.b] {
+                hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01B3
+            }
         }
-        return UInt64(bitPattern: Int64(hasher.finalize()))
+        return hash
     }
 
     /// Returns mesh control points in row-major order

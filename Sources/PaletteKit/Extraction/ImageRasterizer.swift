@@ -17,27 +17,34 @@ struct ImageRasterizer: Sendable {
     /// image to a handful of pixels.
     static let minimumEdgeLimit = 64
 
-    /// - Parameter maxEdge: The longest edge of the result in pixels, or `nil`
-    ///   to keep the source resolution. An image is never enlarged.
-    func rasterize(_ source: ImageSource, maxEdge: Int?) throws -> RasterImage {
+    /// - Parameters:
+    ///   - maxEdge: The longest edge of the result in pixels, or `nil` to keep
+    ///     the source resolution. An image is never enlarged.
+    ///   - gamut: The color space to rasterize into, or `nil` to keep a
+    ///     wide-gamut source in Display P3 and everything else in sRGB.
+    func rasterize(_ source: ImageSource, maxEdge: Int?, gamut: RasterGamut? = nil) throws -> RasterImage {
         let edgeLimit = maxEdge.map { max($0, Self.minimumEdgeLimit) }
         switch source {
         case .cgImage(let image):
-            return try draw(image, orientation: .up, edgeLimit: edgeLimit)
+            return try draw(image, orientation: .up, edgeLimit: edgeLimit, gamut: gamut)
         case .data(let data):
             guard let imageSource = CGImageSourceCreateWithData(data as CFData, nil) else {
                 throw PaletteError.decodingFailed(reason: "CGImageSource could not read Data.")
             }
-            return try decode(imageSource, edgeLimit: edgeLimit)
+            return try decode(imageSource, edgeLimit: edgeLimit, gamut: gamut)
         case .url(let url):
             guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil) else {
                 throw PaletteError.decodingFailed(reason: "CGImageSource could not read URL: \(url.path).")
             }
-            return try decode(imageSource, edgeLimit: edgeLimit)
+            return try decode(imageSource, edgeLimit: edgeLimit, gamut: gamut)
         }
     }
 
-    private func decode(_ imageSource: CGImageSource, edgeLimit: Int?) throws -> RasterImage {
+    private func decode(
+        _ imageSource: CGImageSource,
+        edgeLimit: Int?,
+        gamut: RasterGamut?
+    ) throws -> RasterImage {
         guard CGImageSourceGetCount(imageSource) > 0 else { throw PaletteError.imageEmpty }
 
         if let edgeLimit {
@@ -50,14 +57,14 @@ struct ImageRasterizer: Sendable {
                 kCGImageSourceShouldCacheImmediately: true,
             ]
             if let thumbnail = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) {
-                return try draw(thumbnail, orientation: .up, edgeLimit: edgeLimit)
+                return try draw(thumbnail, orientation: .up, edgeLimit: edgeLimit, gamut: gamut)
             }
         }
 
         guard let image = CGImageSourceCreateImageAtIndex(imageSource, 0, nil) else {
             throw PaletteError.decodingFailed(reason: "CGImageSource could not decode image.")
         }
-        return try draw(image, orientation: Self.orientation(of: imageSource), edgeLimit: edgeLimit)
+        return try draw(image, orientation: Self.orientation(of: imageSource), edgeLimit: edgeLimit, gamut: gamut)
     }
 
     private static func orientation(of imageSource: CGImageSource) -> CGImagePropertyOrientation {
@@ -72,7 +79,8 @@ struct ImageRasterizer: Sendable {
     private func draw(
         _ image: CGImage,
         orientation: CGImagePropertyOrientation,
-        edgeLimit: Int?
+        edgeLimit: Int?,
+        gamut requestedGamut: RasterGamut?
     ) throws -> RasterImage {
         guard image.width > 0, image.height > 0 else { throw PaletteError.imageEmpty }
 
@@ -93,7 +101,7 @@ struct ImageRasterizer: Sendable {
 
         // A wide-gamut source is drawn into Display P3 so its colors survive
         // until they are converted to OKLab; everything else fits in sRGB.
-        let gamut: RasterGamut = image.colorSpace?.isWideGamutRGB == true ? .displayP3 : .sRGB
+        let gamut = requestedGamut ?? (image.colorSpace?.isWideGamutRGB == true ? .displayP3 : .sRGB)
         let colorSpace = CGColorSpace(name: gamut == .displayP3 ? CGColorSpace.displayP3 : CGColorSpace.sRGB)!
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
 

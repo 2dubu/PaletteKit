@@ -34,6 +34,14 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
 
+                    if let imageData, let uiImage {
+                        NavigationLink {
+                            ImageMeshLabView(imageData: imageData, originalImage: uiImage)
+                        } label: {
+                            Label("Image Mesh Placeholder", systemImage: "square.grid.3x3.square")
+                        }
+                    }
+
                     resultStack
                         .opacity(isExtracting && hasResultToShow ? 0.5 : 1.0)
 

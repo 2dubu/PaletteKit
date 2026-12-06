@@ -118,6 +118,7 @@ The mesh is scored as SwiftUI draws it.
 | CQ100 (100 images) | ThumbHash | 21 | 14.09 dB |
 | CQ100 (100 images) | ``ImageMesh``, 4 × 3 | 21 | 14.22 dB |
 | CQ100 (100 images) | ``ImageMesh``, 4 × 4 | 27 | 14.57 dB |
+| Kodak (24 images) | BlurHash, 4 × 3 components | 22 | 16.85 dB |
 | Kodak (24 images) | ThumbHash | 21 | 17.87 dB |
 | Kodak (24 images) | ``ImageMesh``, 4 × 3 | 21 | 17.84 dB |
 | Kodak (24 images) | ``ImageMesh``, 4 × 4 | 27 | 18.24 dB |

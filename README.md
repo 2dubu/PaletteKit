@@ -141,7 +141,7 @@ How closely each placeholder reproduces the image, as PSNR (higher is closer):
 | Images | BlurHash, 22 bytes | ThumbHash, 21 bytes | `ImageMesh`, 21 bytes | `ImageMesh`, 27 bytes |
 | --- | --- | --- | --- | --- |
 | CQ100 (100 images) | 13.26 dB | 14.09 dB | 14.22 dB | 14.57 dB |
-| Kodak (24 images) | not measured | 17.87 dB | 17.84 dB | 18.24 dB |
+| Kodak (24 images) | 16.85 dB | 17.87 dB | 17.84 dB | 18.24 dB |
 
 ## Draw graphics from a palette
 

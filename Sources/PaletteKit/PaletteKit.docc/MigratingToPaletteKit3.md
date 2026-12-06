@@ -13,9 +13,9 @@ and nothing else.
 
 - **Palettes are different, and closer to the image.** Colors are grouped in
   OKLab by the cut that lowers the error most, and each color is the mean of
-  its pixels. Near-duplicate colors no longer appear, and neutral images stay
-  neutral. If you stored palettes from version 2, extract them again rather
-  than comparing old and new.
+  its pixels. Two nearly identical colors in one palette become rare, and
+  neutral images stay neutral. If you stored palettes from version 2, extract
+  them again rather than comparing old and new.
 - **Extraction is faster.** A default extraction of a 12-megapixel iPhone
   photo takes 2 to 5 milliseconds instead of 26 to 42.
 - **Swatches no longer depend on the color count.** They are chosen from a

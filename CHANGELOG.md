@@ -31,7 +31,7 @@ All notable changes to PaletteKit are documented here.
 - Palettes are clustered in OKLab by cutting where the squared error drops
   most, and each color is the mean of its pixels. Against 2.3.1, the color
   error to the source falls by about a quarter on the CQ100 and Kodak sets,
-  neutral images stay neutral, and near-duplicate colors no longer appear.
+  neutral images stay neutral, and near-duplicate colors become rare.
 - Images are read at a longest edge of 256 pixels by default, and every pixel
   is used. `Downsample.default` is now `.maxEdge(256)`.
 - Encoded images are decoded at a fraction of their size instead of through an

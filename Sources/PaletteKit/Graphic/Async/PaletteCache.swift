@@ -38,6 +38,10 @@ public final class PaletteCache: @unchecked Sendable {
 
     private let store: NSCache<KeyBox, Entry>
 
+    /// Creates a cache.
+    ///
+    /// - Parameter countLimit: About how many results to keep. The system
+    ///   may evict entries before the limit is reached, or keep a few more.
     public init(countLimit: Int = 100) {
         self.countLimit = countLimit
         let store = NSCache<KeyBox, Entry>()

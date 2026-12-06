@@ -1,16 +1,15 @@
 #if canImport(UIKit) && canImport(SwiftUI)
 import SwiftUI
 
-/// SwiftUI palette-driven graphic that loads its source asynchronously.
+/// A view that extracts a palette from an image and then draws a
+/// ``PaletteGraphic``.
 ///
-/// `AsyncPaletteGraphic` is the async-loading sibling of
-/// ``PaletteGraphic``: pass an ``ImageSource`` (URL, raw data, CGImage)
-/// and the view extracts the palette internally before rendering.
+/// Pass an ``ImageSource`` and the view extracts the palette off the main
+/// thread, caches it, and draws the graphic. There are two ways to create
+/// one.
 ///
-/// Two init styles:
-///
-/// **Simple** — auto-renders ``PaletteGraphic`` on success, shows a
-/// placeholder during loading and on failure:
+/// The simple form draws a ``PaletteGraphic`` on success and a placeholder
+/// while loading and on failure:
 ///
 /// ```swift
 /// AsyncPaletteGraphic(image: .url(url)) {
@@ -18,9 +17,8 @@ import SwiftUI
 /// }
 /// ```
 ///
-/// **Phase-based** (mirrors `AsyncImage`) — caller renders every
-/// resolution phase, enabling telemetry, secondary UI composition,
-/// custom error rendering, etc:
+/// The phase form, like `AsyncImage`, hands you each phase so you can draw
+/// your own loading and error states or add views beside the graphic:
 ///
 /// ```swift
 /// AsyncPaletteGraphic(image: .url(url)) { phase in
@@ -37,7 +35,7 @@ import SwiftUI
 /// }
 /// ```
 ///
-/// For a UIKit equivalent see ``AsyncPaletteGraphicView``.
+/// In UIKit, use ``AsyncPaletteGraphicView``.
 @MainActor
 public struct AsyncPaletteGraphic<Content: View>: View {
     private let image: ImageSource
@@ -67,9 +65,15 @@ public struct AsyncPaletteGraphic<Content: View>: View {
         self.content = content
     }
 
-    /// Phase-based init. Caller renders every resolution phase. Mirrors
-    /// `AsyncImage(url:scale:transaction:content:)`'s phase overload —
-    /// no callback parameters (observe via the phase itself).
+    /// Creates a view that draws whatever you return for each phase.
+    ///
+    /// - Parameters:
+    ///   - image: The image to extract the palette from.
+    ///   - extractionConfiguration: The settings for the extraction.
+    ///   - cache: The cache for results, or `nil` to extract every time.
+    ///   - cacheKey: A stable key that lets `.data` and `.cgImage` sources be
+    ///     cached. URLs are cached without one.
+    ///   - content: A closure that returns the view for a phase.
     public init(
         image: ImageSource,
         extractionConfiguration: PaletteExtractor.Configuration = .init(),
@@ -117,13 +121,19 @@ public struct AsyncPaletteGraphic<Content: View>: View {
 // MARK: - Convenience init (auto-render PaletteGraphic + placeholder)
 
 extension AsyncPaletteGraphic where Content == AnyView {
-    /// Convenience init that auto-renders ``PaletteGraphic`` on success
-    /// and shows `placeholder` during loading and on failure. Use the
-    /// phase-based init when you need to observe phases or compose
-    /// secondary UI alongside the resolved graphic.
+    /// Creates a view that draws a ``PaletteGraphic`` on success and your
+    /// placeholder while loading and on failure.
     ///
-    /// `swatchStrategy` is no longer a top-level parameter; set it via
-    /// `configuration.swatchStrategy` on the supplied `Configuration`.
+    /// - Parameters:
+    ///   - image: The image to extract the palette from.
+    ///   - extractionConfiguration: The settings for the extraction.
+    ///   - configuration: The style of the graphic.
+    ///   - cache: The cache for results, or `nil` to extract every time.
+    ///   - cacheKey: A stable key that lets `.data` and `.cgImage` sources be
+    ///     cached. URLs are cached without one.
+    ///   - onFailure: A closure called on the main actor when extraction
+    ///     fails. It is not called on cancellation.
+    ///   - placeholder: A closure that returns the placeholder.
     public init<Placeholder: View>(
         image: ImageSource,
         extractionConfiguration: PaletteExtractor.Configuration = .init(),
@@ -157,7 +167,8 @@ extension AsyncPaletteGraphic where Content == AnyView {
         }
     }
 
-    /// Convenience init with default placeholder (`Color.clear`).
+    /// Creates a view that draws a ``PaletteGraphic`` on success and is
+    /// clear while loading and on failure.
     public init(
         image: ImageSource,
         extractionConfiguration: PaletteExtractor.Configuration = .init(),

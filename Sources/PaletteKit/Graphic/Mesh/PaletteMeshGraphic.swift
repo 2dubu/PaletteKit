@@ -2,10 +2,10 @@
 import SwiftUI
 import UIKit
 
-/// Palette-driven mesh gradient primitive for SwiftUI (iOS 18+).
+/// A view that draws a mesh gradient from a palette.
 ///
-/// Sibling to ``PaletteGraphic`` with the same call shape, different
-/// visual character. Renders via SwiftUI's native `MeshGradient`.
+/// The graphic is used like ``PaletteGraphic`` and looks softer. It draws
+/// with SwiftUI's `MeshGradient`, so it needs iOS 18.
 ///
 /// ```swift
 /// PaletteMeshGraphic(palette: palette)
@@ -14,9 +14,12 @@ import UIKit
 /// ```
 @available(iOS 18.0, *)
 public struct PaletteMeshGraphic: View {
+    /// The palette the mesh colors come from.
     public let palette: Palette
+    /// The style of the mesh.
     public let configuration: Configuration
 
+    /// Creates a mesh graphic from a palette.
     public init(
         palette: Palette,
         configuration: Configuration = .init()
@@ -43,14 +46,15 @@ public struct PaletteMeshGraphic: View {
         )
     }
 
-    /// Render this graphic to a `UIImage` at the given logical size.
+    /// Renders the graphic into an image.
     ///
-    /// **Must be called from the main actor** (`ImageRenderer` constraint).
-    /// `scale` defaults to `2.0` for predictable output regardless of caller
-    /// context; pass an explicit value for device-accurate rendering.
-    ///
-    /// Returns `nil` if `size` or `scale` is non-positive, or if
-    /// `ImageRenderer` fails to allocate the backing image.
+    /// - Parameters:
+    ///   - size: The size of the image in points.
+    ///   - scale: The number of pixels per point. The default of `2` gives
+    ///     the same image on every device; pass the display scale to match
+    ///     the screen.
+    /// - Returns: The image, or `nil` when the size or scale is not positive
+    ///   or the image cannot be created.
     @MainActor
     public func makeImage(size: CGSize, scale: CGFloat = 2.0) -> UIImage? {
         guard size.width > 0, size.height > 0, scale > 0 else { return nil }
@@ -64,10 +68,12 @@ public struct PaletteMeshGraphic: View {
 
 @available(iOS 18.0, *)
 extension PaletteMeshGraphic {
+    /// Style options for ``PaletteMeshGraphic``.
     public struct Configuration: Sendable, Equatable, Hashable {
         /// Number of mesh control points per axis. Default ``GridSize/standard``.
         public var gridSize: GridSize
 
+        /// Creates a configuration.
         public init(
             gridSize: GridSize = .standard
         ) {

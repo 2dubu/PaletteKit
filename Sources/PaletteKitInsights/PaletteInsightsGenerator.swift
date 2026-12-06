@@ -5,6 +5,7 @@ import PaletteKit
 /// Generates a name and summary for a ``Palette`` using the on-device system language model.
 @available(iOS 26, macOS 26, visionOS 26, *)
 public struct PaletteInsightsGenerator: Sendable {
+    /// Creates a generator.
     public init() {}
 
     /// Current usability of the on-device model.
@@ -24,10 +25,11 @@ public struct PaletteInsightsGenerator: Sendable {
         SystemLanguageModel.default.supportsLocale(locale)
     }
 
-    /// Generate a name and summary for `palette`.
+    /// Generates a name and a one-sentence summary for a palette.
     /// - Parameters:
-    ///   - locale: output language (default device/app language).
-    ///   - guidance: optional caller tone or style hint.
+    ///   - palette: The palette to describe.
+    ///   - locale: The language to write in. The default is the current locale.
+    ///   - guidance: A hint about tone or style, or `nil`.
     /// - Throws: ``PaletteInsightsError`` — `.emptyPalette` for an empty palette,
     ///   `.modelUnavailable` / `.unsupportedLanguage` when the model can't be used,
     ///   or `.guardrailViolation` / `.refusal` / `.generationFailed` from generation.

@@ -1,12 +1,11 @@
 import CoreGraphics
 import Foundation
 
-/// Entry point for extracting palettes, dominant colors, and semantic swatches from an image.
+/// A value that extracts a palette, a dominant color, or swatches from an image.
 ///
-/// `PaletteExtractor` is a `Sendable` value type with no mutable state: create one per
-/// call site, share one across actors, or cache a single static instance — all behave the
-/// same. All public methods are `async throws` and honour cooperative cancellation via
-/// `Task.cancel()`.
+/// An extractor holds no state, so you can create one wherever you need it or
+/// share one between tasks. Its methods run on the caller's task and stop
+/// with `CancellationError` when that task is cancelled.
 ///
 /// ```swift
 /// let extractor = PaletteExtractor()
@@ -16,10 +15,10 @@ import Foundation
 /// See ``Configuration`` for tunable parameters and
 /// <doc:GettingStarted> for a runnable example.
 public struct PaletteExtractor: Sendable {
-    /// Create a new extractor. Extractors are cheap: construct as needed.
+    /// Creates an extractor.
     public init() {}
 
-    /// Extract a palette of representative colors.
+    /// Extracts a palette of representative colors.
     ///
     /// Decodes the image at a reduced size, groups its pixels into clusters of
     /// similar color in OKLab, and returns each cluster's mean color as sRGB,
@@ -27,8 +26,8 @@ public struct PaletteExtractor: Sendable {
     ///
     /// - Parameters:
     ///   - source: Where to read pixels from. See ``ImageSource``.
-    ///   - configuration: Color count, filters, and downsampling. See
-    ///     ``Configuration``.
+    ///   - configuration: The number of colors, the pixel filters, and the
+    ///     size the image is read at. See ``Configuration``.
     /// - Throws: ``PaletteError`` for decoding failures, empty input, an
     ///   invalid configuration, or an image whose pixels are all filtered out.
     ///   `CancellationError` when the calling task is cancelled.
@@ -39,7 +38,7 @@ public struct PaletteExtractor: Sendable {
         try analyze(source, configuration: configuration).palette(colorCount: configuration.maximumColorCount)
     }
 
-    /// Returns the single most representative color.
+    /// Extracts the single most common color.
     ///
     /// This is the first color of ``palette(from:configuration:)`` for the
     /// same configuration, so it depends on `maximumColorCount`: a larger
@@ -54,7 +53,7 @@ public struct PaletteExtractor: Sendable {
         return dominant
     }
 
-    /// Extract semantic swatches classified into six OKLCH-based roles.
+    /// Extracts a color for each of six roles, such as vibrant and dark muted.
     ///
     /// Roles are chosen from a fixed number of clusters, so the result does not
     /// depend on `maximumColorCount`. Roles that don't clear their lightness
@@ -66,7 +65,7 @@ public struct PaletteExtractor: Sendable {
         try analyze(source, configuration: configuration).swatches()
     }
 
-    /// Extract a palette and semantic swatches from one decode of the image.
+    /// Extracts a palette and swatches while reading the image once.
     ///
     /// The results equal those of ``palette(from:configuration:)`` and
     /// ``swatches(from:configuration:)``, without reading the image twice.

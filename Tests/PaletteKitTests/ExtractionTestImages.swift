@@ -101,13 +101,26 @@ enum TestImage {
         }
     }
 
-    static func encode(_ image: CGImage, as type: UTType, orientation: UInt32? = nil) throws -> Data {
+    /// Whether ImageIO can write `type` on this system. HEIC encoding is
+    /// missing in some virtualized environments.
+    static func canEncode(_ type: UTType) -> Bool {
+        (CGImageDestinationCopyTypeIdentifiers() as? [String])?.contains(type.identifier) == true
+    }
+
+    static func encode(
+        _ image: CGImage,
+        as type: UTType,
+        orientation: UInt32? = nil,
+        embedsThumbnail: Bool = false
+    ) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else {
             throw NSError(domain: "TestImage", code: 1)
         }
-        let properties = orientation.map { [kCGImagePropertyOrientation: $0] as CFDictionary }
-        CGImageDestinationAddImage(destination, image, properties)
+        var properties: [CFString: Any] = [:]
+        if let orientation { properties[kCGImagePropertyOrientation] = orientation }
+        if embedsThumbnail { properties[kCGImageDestinationEmbedThumbnail] = true }
+        CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
             throw NSError(domain: "TestImage", code: 2)
         }

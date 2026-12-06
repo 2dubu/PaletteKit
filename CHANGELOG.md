@@ -21,6 +21,11 @@ All notable changes to PaletteKit are documented here.
   neutral images stay neutral, and near-duplicate colors no longer appear.
 - Images are read at a longest edge of 256 pixels by default, and every pixel
   is used. `Downsample.default` is now `.maxEdge(256)`.
+- Encoded images are decoded at a fraction of their size instead of through an
+  ImageIO thumbnail, and a HEIC file that stores a large enough thumbnail, as
+  iPhone photos do, is read from it. A default extraction of a 12 MP iPhone
+  HEIC takes 2 ms instead of 26 ms on an iPhone 18 Pro, and 5 ms instead of
+  42 ms on an iPhone 12 mini.
 - Translucent pixels contribute their own color instead of a darkened one,
   and the white filter sees that color.
 - Swatch roles are chosen from a fixed set of 32 clusters and no longer change

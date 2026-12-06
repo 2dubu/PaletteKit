@@ -232,6 +232,7 @@ struct PaletteExtractorTests {
 
     @Test("encoded files decode from data and from a URL", arguments: [UTType.png, .jpeg, .heic])
     func encodedSources(type: UTType) async throws {
+        guard TestImage.canEncode(type) else { return }
         let image = TestImage.solid((80, 20, 160), width: 300, height: 200, colorSpace: CGColorSpace.displayP3)
         let data = try TestImage.encode(image, as: type)
         let url = FileManager.default.temporaryDirectory

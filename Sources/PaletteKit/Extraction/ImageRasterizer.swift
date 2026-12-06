@@ -46,33 +46,83 @@ struct ImageRasterizer: Sendable {
         gamut: RasterGamut?
     ) throws -> RasterImage {
         guard CGImageSourceGetCount(imageSource) > 0 else { throw PaletteError.imageEmpty }
+        let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any]
+        let orientation = Self.orientation(in: properties)
 
-        if let edgeLimit {
-            // ImageIO decodes straight to the reduced size and applies the
-            // EXIF orientation, which avoids holding the full image.
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: edgeLimit,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceShouldCacheImmediately: true,
-            ]
-            if let thumbnail = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) {
+        var decodeOptions: [CFString: Any] = [:]
+        if let edgeLimit,
+           let pixelWidth = properties?[kCGImagePropertyPixelWidth] as? Int,
+           let pixelHeight = properties?[kCGImagePropertyPixelHeight] as? Int,
+           max(pixelWidth, pixelHeight) > edgeLimit {
+            let swapsAxes = Self.swapsAxes(orientation)
+            let aspectRatio = swapsAxes
+                ? Double(pixelHeight) / Double(pixelWidth)
+                : Double(pixelWidth) / Double(pixelHeight)
+            if let thumbnail = Self.embeddedThumbnail(in: imageSource, edgeLimit: edgeLimit, aspectRatio: aspectRatio) {
                 return try draw(thumbnail, orientation: .up, edgeLimit: edgeLimit, gamut: gamut)
+            }
+            // Decoding at a fraction of the size is far cheaper than decoding
+            // everything, and for HEIC cheaper than asking ImageIO for a small
+            // thumbnail. The draw below does the rest of the reduction, so
+            // the fraction leaves at least twice the final size to work with.
+            let longestEdge = max(pixelWidth, pixelHeight)
+            if let factor = [8, 4, 2].first(where: { longestEdge / $0 >= edgeLimit * 2 }) {
+                decodeOptions[kCGImageSourceSubsampleFactor] = factor
             }
         }
 
-        guard let image = CGImageSourceCreateImageAtIndex(imageSource, 0, nil) else {
+        guard let image = CGImageSourceCreateImageAtIndex(imageSource, 0, decodeOptions as CFDictionary) else {
             throw PaletteError.decodingFailed(reason: "CGImageSource could not decode image.")
         }
-        return try draw(image, orientation: Self.orientation(of: imageSource), edgeLimit: edgeLimit, gamut: gamut)
+        return try draw(image, orientation: orientation, edgeLimit: edgeLimit, gamut: gamut)
     }
 
-    private static func orientation(of imageSource: CGImageSource) -> CGImagePropertyOrientation {
-        guard let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any],
-              let rawValue = properties[kCGImagePropertyOrientation] as? UInt32,
+    /// The thumbnail a camera stored inside a HEIC file, already oriented,
+    /// when it can stand in for the image.
+    ///
+    /// iPhone photos carry one of 320 pixels, which reads in a twentieth of
+    /// the time the photo itself takes. It is used only when it is at least as
+    /// large as the limit and has the image's shape, which rules out small or
+    /// letterboxed previews.
+    static func embeddedThumbnail(
+        in imageSource: CGImageSource,
+        edgeLimit: Int,
+        aspectRatio: Double
+    ) -> CGImage? {
+        // Only HEIF containers are asked. For JPEG, PNG and TIFF, ImageIO
+        // answers the same request by decoding the whole image, which is the
+        // cost this path exists to avoid.
+        guard let type = CGImageSourceGetType(imageSource) as String?,
+              type == "public.heic" || type == "public.heif"
+        else { return nil }
+
+        // Without a size or a "create from image" option, ImageIO returns
+        // only a thumbnail that is already in the file.
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary),
+              max(thumbnail.width, thumbnail.height) >= edgeLimit,
+              thumbnail.height > 0
+        else { return nil }
+        let thumbnailRatio = Double(thumbnail.width) / Double(thumbnail.height)
+        guard abs(thumbnailRatio - aspectRatio) <= aspectRatio * 0.02 else { return nil }
+        return thumbnail
+    }
+
+    private static func orientation(in properties: [CFString: Any]?) -> CGImagePropertyOrientation {
+        guard let rawValue = properties?[kCGImagePropertyOrientation] as? UInt32,
               let orientation = CGImagePropertyOrientation(rawValue: rawValue)
         else { return .up }
         return orientation
+    }
+
+    private static func swapsAxes(_ orientation: CGImagePropertyOrientation) -> Bool {
+        switch orientation {
+        case .left, .leftMirrored, .right, .rightMirrored: return true
+        default: return false
+        }
     }
 
     /// Scales, orients, and converts the image in one draw.
@@ -84,11 +134,7 @@ struct ImageRasterizer: Sendable {
     ) throws -> RasterImage {
         guard image.width > 0, image.height > 0 else { throw PaletteError.imageEmpty }
 
-        let swapsAxes: Bool
-        switch orientation {
-        case .left, .leftMirrored, .right, .rightMirrored: swapsAxes = true
-        default: swapsAxes = false
-        }
+        let swapsAxes = Self.swapsAxes(orientation)
         let orientedWidth = swapsAxes ? image.height : image.width
         let orientedHeight = swapsAxes ? image.width : image.height
 

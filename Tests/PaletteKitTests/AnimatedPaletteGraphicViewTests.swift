@@ -10,7 +10,7 @@ struct AnimatedPaletteGraphicViewTests {
     private static let palette = Palette(colors: [
         PaletteColor(r: 18, g: 58, b: 143),
         PaletteColor(r: 242, g: 194, b: 0),
-    ], colorSpaceUsed: .sRGB)
+    ])
 
     private static var systemAllowsMotion: Bool {
         !UIAccessibility.isReduceMotionEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled

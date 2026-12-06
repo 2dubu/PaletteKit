@@ -16,282 +16,180 @@ import Foundation
 /// See ``ExtractionOptions`` for tunable parameters and
 /// <doc:GettingStarted> for a runnable example.
 public struct PaletteExtractor: Sendable {
-    private let loader: PixelLoader
-    private let sampler: PixelSampler
-    private let builder: PaletteBuilder
-
-    // Paired CPU extractions differ only in colorCount.
-    private struct PreparedExtraction {
-        let buffer: PixelBuffer
-        let sampled: SampledPixels
-        var convertedPixels: [PixelTriplet]?
-    }
-
     /// Create a new extractor. Extractors are cheap: construct as needed.
-    public init() {
-        self.loader = PixelLoader()
-        self.sampler = PixelSampler()
-        self.builder = PaletteBuilder()
-    }
+    public init() {}
 
     /// Extract a palette of representative colors.
     ///
-    /// Runs the full pipeline: decode → downsample → filter → (optional OKLCH
-    /// conversion) → quantize → assemble. Returns a ``Palette`` sorted by
-    /// population.
+    /// Decodes the image at a reduced size, groups its pixels into clusters of
+    /// similar color in OKLab, and returns each cluster's mean color as sRGB,
+    /// sorted by population.
     ///
     /// - Parameters:
     ///   - source: Where to read pixels from. See ``ImageSource``.
-    ///   - options: Quality, filters, quantizer selection, etc. See
+    ///   - options: Color count, filters, and downsampling. See
     ///     ``ExtractionOptions``.
-    /// - Throws: ``PaletteError`` for decoding failures, empty input, or
-    ///   filter-empty input when `fallbackStrategy == .fail`. `CancellationError`
-    ///   when the calling task is cancelled.
+    /// - Throws: ``PaletteError`` for decoding failures, empty input, invalid
+    ///   options, or an image whose pixels are all filtered out.
+    ///   `CancellationError` when the calling task is cancelled.
     public func palette(
         from source: ImageSource,
         options: ExtractionOptions = .init()
     ) async throws -> Palette {
-        var prepared: PreparedExtraction?
-        return try await palette(from: source, options: options, prepared: &prepared)
+        try analyze(source, options: options).palette(colorCount: options.colorCount)
     }
 
-    func paletteAndSwatches(
-        from source: ImageSource,
-        options: ExtractionOptions
-    ) async throws -> (palette: Palette, swatches: SwatchMap?) {
-        switch options.quantizer {
-        case .custom:
-            let palette = try await palette(from: source, options: options)
-            let swatches = try? await swatches(from: source, options: options)
-            return (palette, swatches)
-        case .auto, .cpu:
-            var prepared: PreparedExtraction?
-            let palette = try await palette(from: source, options: options, prepared: &prepared)
-            var swatchOptions = options
-            if swatchOptions.colorCount < 16 { swatchOptions.colorCount = 16 }
-            let swatchPalette = try? await self.palette(
-                from: source,
-                options: swatchOptions,
-                prepared: &prepared
-            )
-            return (palette, swatchPalette.map { SwatchClassifier().classify(palette: $0) })
-        }
-    }
-
-    private func palette(
-        from source: ImageSource,
-        options: ExtractionOptions,
-        prepared: inout PreparedExtraction?
-    ) async throws -> Palette {
-        try validate(options: options)
-        try Task.checkCancellation()
-
-        let signposter = PaletteKitLog.signposter
-        let signpostID = signposter.makeSignpostID()
-        let signpostState = signposter.beginInterval("extract", id: signpostID)
-        defer { signposter.endInterval("extract", signpostState) }
-
-        var timingsBuilder = ExtractionTimingsBuilder()
-        let collectTimings = options.collectTimings
-        let clock = ContinuousClock()
-        let totalStart = clock.now
-
-        let buffer: PixelBuffer
-        let sampled: SampledPixels
-        if let prepared {
-            buffer = prepared.buffer
-            sampled = prepared.sampled
-        } else {
-            let (loaded, decodeDuration) = try measure {
-                try loader.load(source: source, options: options)
-            }
-            buffer = loaded
-            if collectTimings { timingsBuilder.set(decode: decodeDuration) }
-            try Task.checkCancellation()
-
-            let (filtered, sampleDuration) = try measure {
-                try sampler.sample(buffer: buffer, options: options)
-            }
-            sampled = filtered
-            if collectTimings { timingsBuilder.set(sample: sampleDuration) }
-            try Task.checkCancellation()
-            prepared = PreparedExtraction(buffer: buffer, sampled: sampled)
-        }
-
-        let outputColorSpace: ColorSpace = {
-            switch options.colorSpace {
-            case .oklch: return buffer.colorSpace
-            case .sRGB: return .sRGB
-            case .displayP3: return .displayP3
-            }
-        }()
-
-        if sampled.triplets.isEmpty {
-            switch options.fallbackStrategy {
-            case .fail:
-                throw PaletteError.allPixelsFiltered
-            case .averageOnly, .relax:
-                let timings = collectTimings ? buildTimings(&timingsBuilder, clock: clock, totalStart: totalStart) : nil
-                let fallback = builder.averageFallback(
-                    buffer: buffer,
-                    quality: options.quality.strideValue,
-                    colorSpaceUsed: outputColorSpace,
-                    timings: timings
-                )
-                // OKLCH extraction returns sRGB colors, so the raw average of a
-                // Display P3 source needs the same conversion as quantized ones.
-                guard options.colorSpace == .oklch, buffer.colorSpace == .displayP3 else { return fallback }
-                return Palette(
-                    colors: fallback.colors.map { color in
-                        PaletteColor(
-                            rgb: OKLCHConversion.displayP3ToSRGB(color.rgb),
-                            population: color.population,
-                            proportion: color.proportion
-                        )
-                    },
-                    colorSpaceUsed: fallback.colorSpaceUsed,
-                    timings: fallback.timings
-                )
-            }
-        }
-
-        let quantizer = resolveQuantizer(options: options, pixelCount: sampled.triplets.count)
-        try await quantizer.prepare()
-
-        // An image with few distinct colors needs no quantization. Returning
-        // its colors here keeps them exact; the OKLCH path would round each
-        // one through 8-bit lightness, chroma, and hue first. A custom
-        // quantizer still receives every extraction.
-        if options.colorSpace == .oklch, !options.quantizer.isCustom {
-            let (exact, exactDuration) = try measure {
-                try MmcqEngine.shortCircuitUniqueColors(
-                    pixels: sampled.triplets,
-                    maxColors: options.colorCount
-                )
-            }
-            if let exact {
-                if collectTimings {
-                    timingsBuilder.set(quantize: exactDuration)
-                    timingsBuilder.set(quantizerUsed: quantizer.name)
-                }
-                let timings = collectTimings ? buildTimings(&timingsBuilder, clock: clock, totalStart: totalStart) : nil
-                return builder.build(
-                    quantized: buffer.colorSpace == .displayP3 ? exact.map(Self.convertingDisplayP3ToSRGB) : exact,
-                    colorSpaceUsed: outputColorSpace,
-                    timings: timings
-                )
-            }
-        }
-
-        let pixelsForQuantization: [PixelTriplet]
-        if options.colorSpace == .oklch {
-            if let converted = prepared?.convertedPixels {
-                pixelsForQuantization = converted
-            } else {
-                pixelsForQuantization = BatchConversion.pixelsToOKLCHScaled(
-                    sampled.triplets,
-                    sourceSpace: buffer.colorSpace
-                )
-                prepared?.convertedPixels = pixelsForQuantization
-            }
-        } else {
-            pixelsForQuantization = sampled.triplets
-        }
-
-        let (quantized, quantizeDuration) = try await measure {
-            try await quantizer.quantize(
-                pixels: pixelsForQuantization,
-                maxColors: options.colorCount
-            )
-        }
-        if collectTimings {
-            timingsBuilder.set(quantize: quantizeDuration)
-            timingsBuilder.set(quantizerUsed: quantizer.name)
-        }
-        try Task.checkCancellation()
-
-        let finalQuantized: [QuantizedColor]
-        if options.colorSpace == .oklch {
-            finalQuantized = BatchConversion.scaledOKLCHToRGB(quantized)
-        } else {
-            finalQuantized = quantized
-        }
-
-        let timings = collectTimings ? buildTimings(&timingsBuilder, clock: clock, totalStart: totalStart) : nil
-
-        return builder.build(
-            quantized: finalQuantized,
-            colorSpaceUsed: outputColorSpace,
-            timings: timings
-        )
-    }
-
-    /// Convenience: returns the single most representative color.
+    /// Returns the single most representative color.
     ///
-    /// Runs palette extraction with the supplied options and returns the color
-    /// with the highest population. A `colorCount` below the valid palette
-    /// range is normalized to 5 for this convenience method. Use
-    /// ``palette(from:options:)`` when you need the full result.
+    /// This is the first color of ``palette(from:options:)`` for the same
+    /// options, so it depends on `colorCount`: a larger count divides broad
+    /// regions into more clusters before the largest one is chosen.
     public func dominantColor(
         from source: ImageSource,
         options: ExtractionOptions = .init()
-    ) async throws -> PaletteColor? {
-        var opts = options
-        if opts.colorCount < 2 { opts.colorCount = 5 }
-        let palette = try await palette(from: source, options: opts)
-        return palette.dominant
+    ) async throws -> PaletteColor {
+        let palette = try await palette(from: source, options: options)
+        guard let dominant = palette.dominant else { throw PaletteError.allPixelsFiltered }
+        return dominant
     }
 
     /// Extract semantic swatches classified into six OKLCH-based roles.
     ///
-    /// Runs a richer (16-color) extraction internally so the classifier has
-    /// enough candidates for every role. Roles that don't clear their
-    /// lightness / chroma bands are returned as `nil`.
+    /// Roles are chosen from a fixed number of clusters, so the result does not
+    /// depend on `options.colorCount`. Roles that don't clear their lightness
+    /// and chroma bands are `nil`.
     public func swatches(
         from source: ImageSource,
         options: ExtractionOptions = .init()
     ) async throws -> SwatchMap {
-        var opts = options
-        if opts.colorCount < 16 { opts.colorCount = 16 }
-        let palette = try await palette(from: source, options: opts)
-        return SwatchClassifier().classify(palette: palette)
+        try analyze(source, options: options).swatches()
     }
 
-    private static func convertingDisplayP3ToSRGB(_ entry: QuantizedColor) -> QuantizedColor {
-        let rgb = OKLCHConversion.displayP3ToSRGB(RGB(r: entry.color.r, g: entry.color.g, b: entry.color.b))
-        return QuantizedColor(color: PixelTriplet(r: rgb.r, g: rgb.g, b: rgb.b), population: entry.population)
+    /// Extract a palette and semantic swatches from one decode of the image.
+    ///
+    /// The results equal those of ``palette(from:options:)`` and
+    /// ``swatches(from:options:)``, without reading the image twice.
+    public func paletteAndSwatches(
+        from source: ImageSource,
+        options: ExtractionOptions = .init()
+    ) async throws -> (palette: Palette, swatches: SwatchMap) {
+        let analysis = try analyze(source, options: options)
+        return (analysis.palette(colorCount: options.colorCount), analysis.swatches())
     }
 
-    private func resolveQuantizer(options: ExtractionOptions, pixelCount: Int) -> any Quantizer {
-        switch options.quantizer {
-        case .auto:
-            return MmcqQuantizer()
-        case .cpu:
-            return MmcqQuantizer()
-        case .custom(let quantizer):
-            return quantizer
+    private func analyze(_ source: ImageSource, options: ExtractionOptions) throws -> ColorAnalysis {
+        let edgeLimit = try Self.validatedEdgeLimit(for: options)
+        try Task.checkCancellation()
+
+        let signposter = PaletteKitLog.signposter
+        let state = signposter.beginInterval("extract")
+        defer { signposter.endInterval("extract", state) }
+
+        let image = try signposter.withIntervalSignpost("decode") {
+            try ImageRasterizer().rasterize(source, maxEdge: edgeLimit)
+        }
+        try Task.checkCancellation()
+
+        let histogram = try signposter.withIntervalSignpost("scan") {
+            try Self.histogram(of: image, options: options)
+        }
+        try Task.checkCancellation()
+
+        return ColorAnalysis(histogram: histogram, gamut: image.gamut)
+    }
+
+    private static func validatedEdgeLimit(for options: ExtractionOptions) throws -> Int? {
+        guard (1...256).contains(options.colorCount) else {
+            throw PaletteError.invalidOptions(
+                reason: "colorCount must be between 1 and 256; got \(options.colorCount)."
+            )
+        }
+        switch options.downsample {
+        case .disabled:
+            return nil
+        case .maxEdge(let edge):
+            guard edge > 0 else {
+                throw PaletteError.invalidOptions(reason: "Downsample.maxEdge must be positive; got \(edge).")
+            }
+            return edge
         }
     }
 
-    private func validate(options: ExtractionOptions) throws {
-        guard options.colorCount >= 2, options.colorCount <= 256 else {
-            throw PaletteError.decodingFailed(reason: "colorCount must be between 2 and 256; got \(options.colorCount).")
-        }
-    }
+    /// Reads the image with the requested filters, loosening them step by
+    /// step when they reject every pixel and the options allow it.
+    private static func histogram(of image: RasterImage, options: ExtractionOptions) throws -> ColorHistogram {
+        var filters = PixelFilters(
+            ignoreWhite: options.ignoreWhite,
+            whiteThreshold: options.whiteThreshold,
+            alphaThreshold: options.alphaThreshold,
+            minSaturation: options.minSaturation
+        )
+        var histogram = ColorHistogram(image: image, filters: filters)
+        guard histogram.pixelCount == 0 else { return histogram }
+        guard options.fallbackStrategy == .relax else { throw PaletteError.allPixelsFiltered }
 
-    private func buildTimings(
-        _ builder: inout ExtractionTimingsBuilder,
-        clock: ContinuousClock,
-        totalStart: ContinuousClock.Instant
-    ) -> ExtractionTimings {
-        builder.set(total: totalStart.duration(to: clock.now))
-        return builder.build()
+        if filters.ignoreWhite {
+            filters.ignoreWhite = false
+            histogram = ColorHistogram(image: image, filters: filters)
+        }
+        if histogram.pixelCount == 0 {
+            histogram = ColorHistogram(image: image, filters: .none)
+        }
+        // Only an image with no visible pixel at all gets this far.
+        guard histogram.pixelCount > 0 else { throw PaletteError.allPixelsFiltered }
+        return histogram
     }
 }
 
-private extension QuantizerSelection {
-    var isCustom: Bool {
-        if case .custom = self { return true }
-        return false
+/// The colors of one image, reduced far enough that a palette of any size and
+/// the swatch candidates come from it without reading the image again.
+struct ColorAnalysis: Sendable {
+    /// The number of clusters swatch roles are chosen from, whatever palette
+    /// size the caller asked for.
+    static let swatchCandidateCount = 32
+
+    private let colors: [WeightedColor]
+    private let exactColors: [RGB: Int]?
+    private let gamut: RasterGamut
+
+    init(histogram: ColorHistogram, gamut: RasterGamut) {
+        self.colors = histogram.weightedColors()
+        self.exactColors = histogram.exactColors
+        self.gamut = gamut
+    }
+
+    func palette(colorCount: Int) -> Palette {
+        var populations: [RGB: Int] = [:]
+        if let exactColors, exactColors.count <= colorCount {
+            // The image holds no more colors than requested, so each one is
+            // returned as it is instead of as a cluster mean.
+            for (color, population) in exactColors {
+                let rgb = gamut == .sRGB ? color : OKLab.srgb(from: OKLab.lab(from: color, gamut: gamut))
+                populations[rgb, default: 0] += population
+            }
+        } else {
+            for cluster in VarianceCut.clusters(of: colors, maxCount: colorCount) {
+                populations[OKLab.srgb(from: cluster.lab), default: 0] += Int(cluster.population.rounded())
+            }
+        }
+
+        let total = populations.values.reduce(0, +)
+        let sorted = populations.sorted { lhs, rhs in
+            if lhs.value != rhs.value { return lhs.value > rhs.value }
+            // Equal populations fall back to the channel values, so the order
+            // never depends on dictionary iteration.
+            return (lhs.key.r, lhs.key.g, lhs.key.b) < (rhs.key.r, rhs.key.g, rhs.key.b)
+        }
+        return Palette(colors: sorted.map { rgb, population in
+            PaletteColor(
+                rgb: rgb,
+                population: population,
+                proportion: total > 0 ? Double(population) / Double(total) : 0
+            )
+        })
+    }
+
+    func swatches() -> SwatchMap {
+        SwatchClassifier().classify(palette: palette(colorCount: Self.swatchCandidateCount))
     }
 }

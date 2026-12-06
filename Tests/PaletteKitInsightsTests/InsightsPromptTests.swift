@@ -6,7 +6,7 @@ import Testing
 @Suite("InsightsPrompt")
 struct InsightsPromptTests {
     private func palette(_ colors: [PaletteColor]) -> Palette {
-        Palette(colors: colors, colorSpaceUsed: .sRGB)
+        Palette(colors: colors)
     }
 
     @Test("serializes hex + rounded percentage")

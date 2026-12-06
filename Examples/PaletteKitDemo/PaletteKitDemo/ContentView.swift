@@ -12,12 +12,8 @@ struct ContentView: View {
     @State private var errorMessage: String?
     @State private var isExtracting = false
 
-    @State private var options = ExtractionOptions(
-        colorCount: 10,
-        colorSpace: .oklch,
-        quantizer: .auto,
-        collectTimings: true
-    )
+    @State private var options = ExtractionOptions()
+    @State private var extractionDuration: Duration?
     @State private var showOptionsSheet = false
 
     @State private var extractionTask: Task<Void, Never>?
@@ -59,14 +55,6 @@ struct ContentView: View {
                     }
                     .accessibilityLabel("Extraction options")
                     .disabled(isExtracting || imageData == nil)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        BenchView()
-                    } label: {
-                        Image(systemName: "speedometer")
-                    }
-                    .accessibilityLabel("Benchmarks")
                 }
             }
         }
@@ -112,8 +100,12 @@ struct ContentView: View {
                     DominantColorView(color: dominant)
                 }
 
-                if let palette, let timings = palette.timings {
-                    TimingsView(timings: timings)
+                if let extractionDuration {
+                    LabeledContent("Extraction time") {
+                        Text(extractionDuration.formatted(.units(allowed: [.milliseconds], fractionalPart: .show(length: 1))))
+                            .monospacedDigit()
+                    }
+                    .font(.footnote)
                 }
 
                 if let palette, !palette.isEmpty {
@@ -254,16 +246,15 @@ struct ContentView: View {
         errorMessage = nil
 
         do {
-            async let paletteResult = extractor.palette(from: .data(imageData), options: options)
-            async let swatchesResult = extractor.swatches(from: .data(imageData), options: options)
-
-            let resolvedPalette = try await paletteResult
-            try Task.checkCancellation()
-            let resolvedSwatches = try await swatchesResult
+            let clock = ContinuousClock()
+            let start = clock.now
+            let result = try await extractor.paletteAndSwatches(from: .data(imageData), options: options)
+            let duration = start.duration(to: clock.now)
             try Task.checkCancellation()
 
-            self.palette = resolvedPalette
-            self.swatches = resolvedSwatches
+            self.palette = result.palette
+            self.swatches = result.swatches
+            self.extractionDuration = duration
         } catch is CancellationError {
             // Superseded by a newer extraction; keep previous state visible.
         } catch {

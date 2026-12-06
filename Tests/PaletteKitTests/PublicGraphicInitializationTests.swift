@@ -8,7 +8,7 @@ import UIKit
 struct PublicGraphicInitializationTests {
     @Test("omitting swatches preserves palette-only rendering in SwiftUI and UIKit")
     func paletteOnlyRendering() throws {
-        let palette = Palette(colors: [.white, .black], colorSpaceUsed: .sRGB)
+        let palette = Palette(colors: [.white, .black])
         let configuration = PaletteGraphic.Configuration(grain: .none)
         let size = CGSize(width: 16, height: 16)
 

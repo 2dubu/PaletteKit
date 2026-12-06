@@ -40,16 +40,14 @@ struct PaletteMeshGraphic_PaletteSeedTests {
         colors: [
             PaletteColor(r: 200, g: 80, b: 40),
             PaletteColor(r: 70, g: 50, b: 35)
-        ],
-        colorSpaceUsed: .oklch
+        ]
     )
 
     private let paletteB = Palette(
         colors: [
             PaletteColor(r: 10, g: 200, b: 30),
             PaletteColor(r: 50, g: 60, b: 70)
-        ],
-        colorSpaceUsed: .oklch
+        ]
     )
 
     @Test("same palette yields the same seed across calls")
@@ -71,7 +69,7 @@ struct PaletteMeshGraphic_PaletteSeedTests {
     @Test("empty palette produces a stable, non-trapping seed")
     @available(iOS 18.0, *)
     func empty() {
-        let empty = Palette(colors: [], colorSpaceUsed: .oklch)
+        let empty = Palette(colors: [])
         let s = PaletteMeshGraphicResolver.paletteSeed(palette: empty)
         // Just exercising the path; any UInt64 is fine as long as we don't crash.
         _ = s
@@ -167,8 +165,7 @@ struct PaletteMeshGraphic_ResolvePointsTests {
 struct PaletteMeshGraphic_ResolveColorsTests {
     private static func palette(_ rgbWithPop: [(UInt8, UInt8, UInt8, Int)]) -> Palette {
         Palette(
-            colors: rgbWithPop.map { PaletteColor(r: $0.0, g: $0.1, b: $0.2, population: $0.3) },
-            colorSpaceUsed: .oklch
+            colors: rgbWithPop.map { PaletteColor(r: $0.0, g: $0.1, b: $0.2, population: $0.3) }
         )
     }
 
@@ -189,7 +186,7 @@ struct PaletteMeshGraphic_ResolveColorsTests {
     @Test("empty palette returns black slots, never crashes")
     @available(iOS 18.0, *)
     func emptyPalette() {
-        let p = Palette(colors: [], colorSpaceUsed: .oklch)
+        let p = Palette(colors: [])
         let colors = PaletteMeshGraphicResolver.resolveColors(
             palette: p, gridSize: .standard
         )

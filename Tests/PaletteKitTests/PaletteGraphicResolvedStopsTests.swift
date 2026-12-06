@@ -36,7 +36,7 @@ struct PaletteGraphicResolvedStopsTests {
     @Test("Inspection matches existing resolution for every strategy and request",
           arguments: SwatchStrategy.allCases, ColorCount.allCases)
     func sharedResolution(strategy: SwatchStrategy, count: ColorCount) {
-        let palette = Palette(colors: [.white, gray(200), gray(140), gray(70), .black], colorSpaceUsed: .oklch)
+        let palette = Palette(colors: [.white, gray(200), gray(140), gray(70), .black])
         let swatches = SwatchMap(
             vibrant: swatch(.black, .vibrant),
             muted: swatch(.white, .muted),
@@ -62,14 +62,14 @@ struct PaletteGraphicResolvedStopsTests {
     func filteredCandidates() {
         let bright = PaletteColor(r: 255, g: 120, b: 0)
         let dark = PaletteColor(r: 80, g: 20, b: 0)
-        let palette = Palette(colors: [.white, gray(130), .black], colorSpaceUsed: .oklch)
+        let palette = Palette(colors: [.white, gray(130), .black])
         let swatches = SwatchMap(vibrant: swatch(bright, .vibrant), darkVibrant: swatch(dark, .darkVibrant))
         let graphic = PaletteGraphic(palette: palette, swatches: swatches, configuration: .init(colorCount: .five))
         #expect(graphic.resolvedStopColors.map(\.rgb) == [bright.rgb, dark.rgb])
     }
 
     private func makeGraphic(_ colors: [PaletteColor], count: ColorCount) -> PaletteGraphic {
-        PaletteGraphic(palette: Palette(colors: colors, colorSpaceUsed: .oklch), swatches: nil,
+        PaletteGraphic(palette: Palette(colors: colors), swatches: nil,
                        configuration: .init(colorCount: count))
     }
 

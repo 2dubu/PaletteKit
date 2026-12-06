@@ -15,7 +15,7 @@ final class PaletteExtractorBenchmarks: XCTestCase {
             Task {
                 _ = try await extractor.palette(
                     from: .cgImage(image),
-                    options: ExtractionOptions(colorCount: 10, colorSpace: .sRGB, quantizer: .cpu)
+                    options: ExtractionOptions(colorCount: 10)
                 )
                 expectation.fulfill()
             }
@@ -31,7 +31,7 @@ final class PaletteExtractorBenchmarks: XCTestCase {
             Task {
                 _ = try await extractor.palette(
                     from: .cgImage(image),
-                    options: ExtractionOptions(colorCount: 10, colorSpace: .sRGB, quantizer: .cpu)
+                    options: ExtractionOptions(colorCount: 10)
                 )
                 expectation.fulfill()
             }

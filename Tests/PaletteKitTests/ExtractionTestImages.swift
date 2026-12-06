@@ -101,11 +101,31 @@ enum TestImage {
         }
     }
 
-    /// Whether ImageIO can write `type` on this system. HEIC encoding is
-    /// missing in some virtualized environments.
+    /// Whether ImageIO can write `type` on this system.
+    ///
+    /// HEIC encoding is missing in some virtualized environments. In others
+    /// it is listed but never finishes, so HEIC is also tried once with a
+    /// time limit.
     static func canEncode(_ type: UTType) -> Bool {
-        (CGImageDestinationCopyTypeIdentifiers() as? [String])?.contains(type.identifier) == true
+        guard (CGImageDestinationCopyTypeIdentifiers() as? [String])?.contains(type.identifier) == true else {
+            return false
+        }
+        return type == .heic ? encodesHEIC : true
     }
+
+    private static let encodesHEIC: Bool = {
+        final class Outcome: @unchecked Sendable { var succeeded = false }
+        let outcome = Outcome()
+        let finished = DispatchSemaphore(value: 0)
+        // On its own thread, so an encoder that stalls holds none of the
+        // threads the tests run on.
+        Thread.detachNewThread {
+            let image = solid((r: 90, g: 120, b: 150), width: 512, height: 256)
+            outcome.succeeded = (try? encode(image, as: .heic, embedsThumbnail: true)) != nil
+            finished.signal()
+        }
+        return finished.wait(timeout: .now() + 10) == .success && outcome.succeeded
+    }()
 
     static func encode(
         _ image: CGImage,

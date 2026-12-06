@@ -92,12 +92,22 @@ run_with_timeout() {
 
 # --- Destination -------------------------------------------------------------
 
+# The device list names every paired device with its serial number. It is read
+# from a temporary file that is removed at once, so it is never kept with the logs.
+find_physical_device() {
+    local list status=0
+    list="$(mktemp "${TMPDIR:-/tmp}/devicebench-devices.XXXXXX")" || return 1
+    xcrun devicectl list devices --timeout 60 --json-output "$list" > /dev/null 2>&1 \
+        && python3 "$helper" find-device "$list" "$udid" || status=$?
+    rm -f "$list"
+    return "$status"
+}
+
 xcode_udid="$udid"
 if info="$(xcrun simctl list devices -j | python3 "$helper" find-simulator "$udid")"; then
     kind="simulator"
     IFS=$'\t' read -r device_name device_state <<< "$info"
-elif xcrun devicectl list devices --timeout 60 --json-output "$log_dir/devices.json" > /dev/null 2>&1 \
-    && info="$(python3 "$helper" find-device "$log_dir/devices.json" "$udid")"; then
+elif info="$(find_physical_device)"; then
     kind="physical"
     # xcodebuild matches the hardware UDID, while devicectl also accepts other identifiers.
     IFS=$'\t' read -r xcode_udid device_name device_state <<< "$info"

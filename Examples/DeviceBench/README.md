@@ -30,6 +30,11 @@ and waits for `DEVICEBENCH_DONE`. It writes the result lines to
 console logs under `build/logs/`. Both folders, the generated project and
 `Fixtures/` are git-ignored.
 
+The logs contain your home directory path, signing identity, and the name and
+identifier of the device. Keep them out of commits and bug reports. The list of
+every paired device, which includes serial numbers, is read from a temporary
+file and deleted.
+
 It exits 0 on success, 1 when the build fails or the app does not report
 completion (an incomplete run is saved as `.partial.jsonl`), 2 on a usage error
 such as a missing `DEVELOPMENT_TEAM`, and 4 when the run finished but a record

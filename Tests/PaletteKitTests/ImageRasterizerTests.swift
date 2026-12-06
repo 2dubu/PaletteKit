@@ -119,17 +119,18 @@ struct ImageRasterizerTests {
     @Test("a large file decoded at reduced size keeps its orientation", arguments: [UTType.tiff, .jpeg, .heic])
     func reducedDecodeOrientation(type: UTType) throws {
         // Stored red on the left and blue on the right; orientation 6 puts red on top.
-        let stored = TestImage.make(width: 1600, height: 800) { x, _ in
-            x < 800 ? [220, 20, 20, 255] : [20, 20, 220, 255]
+        let stored = TestImage.make(width: 512, height: 256) { x, _ in
+            x < 256 ? [220, 20, 20, 255] : [20, 20, 220, 255]
         }
         guard TestImage.canEncode(type) else { return }
         let data = try TestImage.encode(stored, as: type, orientation: 6)
 
-        let raster = try rasterizer.rasterize(.data(data), maxEdge: 128)
+        // 512 pixels read at a quarter still leave twice the 64 asked for.
+        let raster = try rasterizer.rasterize(.data(data), maxEdge: 64)
 
-        #expect(raster.dimensions == "64x128")
-        let top = raster.rgb(x: 32, y: 16)
-        let bottom = raster.rgb(x: 32, y: 112)
+        #expect(raster.dimensions == "32x64")
+        let top = raster.rgb(x: 16, y: 8)
+        let bottom = raster.rgb(x: 16, y: 56)
         #expect(top.r > 180 && top.b < 70)
         #expect(bottom.b > 180 && bottom.r < 70)
     }
@@ -137,8 +138,8 @@ struct ImageRasterizerTests {
     @Test("a thumbnail stored in a HEIC file stands in only when it is large enough and has the image's shape")
     func embeddedThumbnail() throws {
         guard TestImage.canEncode(.heic) else { return }
-        let image = TestImage.make(width: 2000, height: 1000) { x, _ in
-            x < 1000 ? [220, 20, 20, 255] : [20, 20, 220, 255]
+        let image = TestImage.make(width: 512, height: 256) { x, _ in
+            x < 256 ? [220, 20, 20, 255] : [20, 20, 220, 255]
         }
         func source(_ type: UTType, embedsThumbnail: Bool) throws -> CGImageSource {
             let data = try TestImage.encode(image, as: type, embedsThumbnail: embedsThumbnail)

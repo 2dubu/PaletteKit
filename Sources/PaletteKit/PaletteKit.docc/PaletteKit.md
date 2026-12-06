@@ -32,9 +32,10 @@ let mesh = try await ThumbnailMesh(fitting: .url(fileURL))
 let bytes = mesh.data   // 27 bytes
 ```
 
-PaletteKit also draws graphics from a palette: a gradient with film grain
-(``PaletteGraphic``), a mesh gradient (``PaletteMeshGraphic``), and a slowly
-moving gradient (``AnimatedPaletteGraphic``).
+Extraction stands on its own. When you also want a decorative graphic in an
+image's colors, PaletteKit can draw one from a palette: a gradient with film
+grain (``PaletteGraphic``), a mesh gradient (``PaletteMeshGraphic``), or a
+slowly moving gradient (``AnimatedPaletteGraphic``).
 
 Extraction, ``ThumbnailMesh``, and ``ThumbnailMeshGraphic`` run on iOS 17 and
 macOS 14 and later. The palette graphic views need UIKit.
@@ -77,7 +78,7 @@ macOS 14 and later. The palette graphic views need UIKit.
 - ``ThumbnailMesh``
 - ``ThumbnailMeshGraphic``
 
-### Palette graphics
+### Optional palette graphics
 
 - <doc:Card>
 - ``PaletteGraphic``

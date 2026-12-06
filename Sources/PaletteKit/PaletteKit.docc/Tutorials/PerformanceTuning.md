@@ -12,10 +12,10 @@ build, with the default configuration.
 
 | Image | iPhone 12 mini | iPhone 18 Pro |
 | --- | --- | --- |
-| iPhone photo, HEIC, 12 MP | 4.6 ms | 2.0 ms |
-| JPEG, 1 MP | 2.7 ms | 1.7 ms |
-| JPEG, 12 MP | 9.4 ms | 5.0 ms |
-| HEIC without a stored thumbnail, 12 MP | 52.5 ms | 30.7 ms |
+| iPhone photo, HEIC, 12 MP | 4.6 ms | 2.2 ms |
+| JPEG, 1 MP | 2.6 ms | 1.7 ms |
+| JPEG, 12 MP | 9.5 ms | 5.1 ms |
+| HEIC without a stored thumbnail, 12 MP | 56.1 ms | 39.1 ms |
 
 Version 2.3.0 took 41.6 ms and 25.7 ms for the iPhone photos in the first
 row.
@@ -53,7 +53,7 @@ you; see <doc:AsyncLoading>.
 ## Thumbnail meshes
 
 Fitting a ``ThumbnailMesh`` costs about the same as an extraction, because it is
-also dominated by decoding: 3.7 ms on an iPhone 12 mini and 2.0 ms on an
+also dominated by decoding: 3.8 ms on an iPhone 12 mini and 2.1 ms on an
 iPhone 18 Pro for a 1 MP JPEG. Fit a mesh once, when the image is created or
 uploaded, and store its 27 bytes. Drawing a stored mesh needs no decoding.
 

@@ -5,10 +5,17 @@ palette.
 
 ## Overview
 
+Palette graphics are an optional step after extraction. You extract a
+``Palette`` first, and then hand it to a graphic view when you want a
+decorative rectangle in the image's colors.
+
 ``PaletteGraphic`` in SwiftUI and ``PaletteGraphicView`` in UIKit take a
-``Palette`` and, optionally, a ``SwatchMap``, and draw a rectangle of color
-that suits the image the palette came from. Both views use the same renderer,
-so they produce the same pixels.
+``Palette`` and, optionally, a ``SwatchMap``. Both views use the same
+renderer, so they produce the same pixels.
+
+These graphics arrange a palette's colors by rule, so they share an image's
+colors but not its layout. For a picture that follows the image itself, see
+<doc:ImagePlaceholders>.
 
 ## SwiftUI
 

@@ -34,12 +34,11 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
 
+                    // A mesh needs no palette, so it stays reachable while an
+                    // extraction runs or after one fails.
                     if let imageData, let uiImage {
-                        NavigationLink {
-                            ThumbnailMeshLabView(imageData: imageData, originalImage: uiImage)
-                        } label: {
-                            Label("Thumbnail Mesh Placeholder", systemImage: "square.grid.3x3.square")
-                        }
+                        sectionTitle("Placeholder")
+                        thumbnailMeshEntry(imageData: imageData, image: uiImage)
                     }
 
                     resultStack
@@ -117,6 +116,7 @@ struct ContentView: View {
                 }
 
                 if let palette, !palette.isEmpty {
+                    sectionTitle("Palette graphics")
                     cardEntry(palette: palette)
                 }
 
@@ -133,6 +133,31 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private func thumbnailMeshEntry(imageData: Data, image: UIImage) -> some View {
+        NavigationLink {
+            ThumbnailMeshLabView(imageData: imageData, originalImage: image)
+        } label: {
+            HStack {
+                Image(systemName: "square.grid.3x3.square")
+                Text("Thumbnail Mesh")
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding()
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder

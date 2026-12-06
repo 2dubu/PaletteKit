@@ -20,6 +20,41 @@ AsyncPaletteGraphic(image: .url(url)) {
 The view extracts away from the main actor, cancels the extraction when the
 view goes away or its image changes, and keeps the result in a cache.
 
+## Or do it in two steps
+
+The async views are a convenience. Extraction usually takes a few
+milliseconds, so extracting in a task and drawing the result is often all you
+need:
+
+```swift
+struct Card: View {
+    let imageData: Data
+    @State private var palette: Palette?
+
+    var body: some View {
+        ZStack {
+            if let palette {
+                PaletteGraphic(palette: palette)
+            } else {
+                Color.gray.opacity(0.1)
+            }
+        }
+        .task(id: imageData) {
+            do {
+                palette = try await PaletteExtractor().palette(from: .data(imageData))
+            } catch is CancellationError {
+                // A newer image replaced this one; its task sets the palette.
+            } catch {
+                palette = nil
+            }
+        }
+    }
+}
+```
+
+Use the async views when you want the cache and the cross-fade handled for
+you.
+
 ## Draw each phase yourself
 
 Like `AsyncImage`, the view has a form that hands you each

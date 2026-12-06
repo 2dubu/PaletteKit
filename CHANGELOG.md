@@ -6,7 +6,8 @@ All notable changes to PaletteKit are documented here.
 
 ### Added
 - `PaletteExtractor` methods and `ImageMesh(fitting:)` accept a `UIImage`
-  directly and apply its orientation, which `UIImage.cgImage` leaves out.
+  directly and apply its orientation, which `UIImage.cgImage` leaves out. A
+  tint color or a symbol configuration is not applied.
 
 ## 3.0.0
 

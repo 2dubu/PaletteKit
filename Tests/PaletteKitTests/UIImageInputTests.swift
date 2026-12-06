@@ -28,11 +28,24 @@ struct UIImageInputTests {
         ]
     }
 
-    private static func isClose(_ lhs: RGB, _ rhs: RGB) -> Bool {
+    private static func isClose(_ lhs: RGB, _ rhs: RGB, tolerance: Int = 2) -> Bool {
         let red = abs(Int(lhs.red) - Int(rhs.red))
         let green = abs(Int(lhs.green) - Int(rhs.green))
         let blue = abs(Int(lhs.blue) - Int(rhs.blue))
-        return max(red, green, blue) <= 2
+        return max(red, green, blue) <= tolerance
+    }
+
+    /// The image as UIKit draws it, upright and in sRGB.
+    @MainActor
+    private static func drawnByUIKit(_ image: UIImage) throws -> CGImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        format.preferredRange = .standard
+        let drawn = UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+            image.draw(at: .zero)
+        }
+        return try #require(drawn.cgImage)
     }
 
     @Test("an upright UIImage gives the results of its bitmap")
@@ -63,35 +76,75 @@ struct UIImageInputTests {
         let image = UIImage(cgImage: Self.quadrants(), scale: 1, orientation: orientation)
 
         // UIKit's own drawing is the reference.
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        format.preferredRange = .standard
-        let drawn = UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
-            image.draw(at: .zero)
-        }
-        let reference = try ImageRasterizer().rasterize(.cgImage(try #require(drawn.cgImage)), maxEdge: nil)
-
-        let bitmap = try image.orientedBitmap()
-        let raster = try ImageRasterizer().rasterize(bitmap.image, orientation: bitmap.orientation, maxEdge: nil)
+        let reference = try ImageRasterizer().rasterize(.cgImage(try Self.drawnByUIKit(image)), maxEdge: nil)
+        let raster = try image.rasterize(maxEdge: nil)
 
         #expect(raster.dimensions == reference.dimensions)
         let pairs = zip(Self.corners(raster), Self.corners(reference))
         #expect(pairs.allSatisfy { Self.isClose($0, $1) })
     }
 
-    @Test("a mesh fitted to a rotated UIImage is upright")
-    func meshOrientation() async throws {
-        // Stored with red on the left; this orientation displays red on top.
-        let stored = TestImage.make(width: 40, height: 40) { x, _ in
-            x < 20 ? [255, 0, 0, 255] : [0, 0, 255, 255]
-        }
-        let image = UIImage(cgImage: stored, scale: 1, orientation: .right)
+    @MainActor
+    @Test("a mesh fitted to a rotated UIImage matches one fitted to UIKit's drawing", arguments: [
+        UIImage.Orientation.right, .leftMirrored, .down,
+    ])
+    func meshOrientation(orientation: UIImage.Orientation) async throws {
+        // The quadrants differ along both axes, so a wrong mapping moves at
+        // least one corner color.
+        let image = UIImage(cgImage: Self.quadrants(), scale: 1, orientation: orientation)
+        let reference = try Self.drawnByUIKit(image)
 
         let mesh = try await ImageMesh(fitting: image)
+        let expected = try await ImageMesh(fitting: .cgImage(reference))
 
-        #expect(mesh.colors[0].red > 200 && mesh.colors[0].blue < 60)
-        #expect(mesh.colors[15].blue > 200 && mesh.colors[15].red < 60)
+        let corners = [0, mesh.columns - 1, mesh.colors.count - mesh.columns, mesh.colors.count - 1]
+        for index in corners {
+            #expect(Self.isClose(mesh.colors[index], expected.colors[index], tolerance: 34))
+        }
+    }
+
+    @Test("a UIImage larger than the size limit is reduced like its bitmap")
+    func sizeLimit() async throws {
+        let bitmap = TestImage.photoLike(width: 600, height: 400)
+        var configuration = PaletteExtractor.Configuration()
+        configuration.maximumPixelSize = 100
+        let extractor = PaletteExtractor()
+
+        let expected = try await extractor.paletteAndSwatches(from: .cgImage(bitmap), configuration: configuration)
+        let actual = try await extractor.paletteAndSwatches(from: UIImage(cgImage: bitmap), configuration: configuration)
+
+        #expect(actual.palette == expected.palette)
+        #expect(actual.swatches == expected.swatches)
+        #expect(try UIImage(cgImage: bitmap).rasterize(maxEdge: 100).dimensions == "100x67")
+    }
+
+    @Test("a wide-gamut CIImage keeps the colors of its bitmap", arguments: [false, true])
+    func wideGamutCIImage(throughFilter: Bool) async throws {
+        // An orange outside sRGB.
+        let bitmap = TestImage.solid((255, 102, 0), colorSpace: CGColorSpace.displayP3)
+        var ciImage = CIImage(cgImage: bitmap)
+        if throughFilter {
+            ciImage = ciImage.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: 0])
+        }
+        let extractor = PaletteExtractor()
+
+        let expected = try await extractor.dominantColor(from: .cgImage(bitmap))
+        let actual = try await extractor.dominantColor(from: UIImage(ciImage: ciImage))
+
+        #expect(Self.isClose(actual.rgb, expected.rgb))
+    }
+
+    @Test("a large CIImage is rendered at the reduced size")
+    func largeCIImage() async throws {
+        let color = CIImage(color: CIColor(red: 0.1, green: 0.6, blue: 0.3))
+        let large = UIImage(ciImage: color.cropped(to: CGRect(x: 0, y: 0, width: 4000, height: 3000)))
+        let small = UIImage(ciImage: color.cropped(to: CGRect(x: 0, y: 0, width: 40, height: 30)))
+        let extractor = PaletteExtractor()
+
+        #expect(try large.rasterize(maxEdge: 256).dimensions == "256x192")
+        let expected = try await extractor.dominantColor(from: small)
+        let actual = try await extractor.dominantColor(from: large)
+        #expect(Self.isClose(actual.rgb, expected.rgb))
     }
 
     @Test("a UIImage made from a CIImage is rendered before it is read")
@@ -110,7 +163,7 @@ struct UIImageInputTests {
         await #expect {
             _ = try await PaletteExtractor().palette(from: UIImage())
         } throws: { error in
-            guard case PaletteError.decodingFailed = error else { return false }
+            guard case PaletteError.imageEmpty = error else { return false }
             return true
         }
     }

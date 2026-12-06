@@ -12,7 +12,8 @@ dependencies: [
 ]
 ```
 
-Every extraction starts with a ``PaletteExtractor`` and an ``ImageSource``.
+Every extraction starts with a ``PaletteExtractor`` and an ``ImageSource``,
+or with UIKit a `UIImage`.
 The extractor holds no state, so create one wherever you need it.
 
 ### Extract a palette

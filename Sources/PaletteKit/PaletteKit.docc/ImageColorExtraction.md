@@ -5,7 +5,8 @@ in SwiftUI and UIKit.
 
 ## Overview
 
-``PaletteExtractor`` takes an ``ImageSource``, which has three cases:
+``PaletteExtractor`` takes an ``ImageSource``, which has three cases. With
+UIKit, it also takes a `UIImage` directly:
 
 | You have | Pass |
 | --- | --- |
@@ -57,10 +58,14 @@ func dominantColor(of image: UIImage) async throws -> PaletteColor {
 }
 ```
 
-The image is read as it is displayed, with its orientation applied. That
-matters for ``ImageMesh``, which records where colors are: passing
-`image.cgImage` instead drops the orientation, so a photo taken in portrait
-would give a mesh lying on its side.
+The image is read with its orientation applied. That matters for
+``ImageMesh``, which records where colors are: passing `image.cgImage` instead
+drops the orientation, so a photo taken in portrait would give a mesh lying on
+its side.
+
+A tint color or a symbol configuration is not applied, because UIKit adds them
+only when it draws the image. To read the colors a tinted image or an SF
+Symbol shows, draw it with `UIGraphicsImageRenderer` and pass the result.
 
 An image made from a `CIImage` is rendered first. When you still have the
 encoded data or the file, prefer those: PaletteKit can decode them at a

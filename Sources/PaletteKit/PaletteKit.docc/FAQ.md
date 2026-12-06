@@ -60,7 +60,8 @@ networking code and pass the bytes as ``ImageSource/data(_:)``.
 
 Pass a `UIImage` directly to any ``PaletteExtractor`` method or to
 ``ImageMesh``; its orientation is applied. A SwiftUI `Image` does not expose
-its pixels; keep the data, file, or `UIImage` it was made from.
+its pixels; keep the data, file, `UIImage`, or `CGImage` it was made from, and
+pass a `CGImage` as ``ImageSource/cgImage(_:)``.
 
 ## Is it safe to call from any thread?
 

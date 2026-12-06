@@ -80,7 +80,11 @@ public struct ImageMesh: Sendable, Hashable {
 
     /// Fits a mesh to the image `rasterize` returns for the longest edge it
     /// is given.
-    init(columns: Int, rows: Int, rasterize: (_ edgeLimit: Int) throws -> RasterImage) throws {
+    init(
+        columns: Int,
+        rows: Int,
+        rasterize: (_ edgeLimit: Int) throws -> RasterImage
+    ) throws {
         guard Self.supportedGridSizes.contains(columns), Self.supportedGridSizes.contains(rows) else {
             throw PaletteError.invalidConfiguration(
                 reason: "An image mesh needs 2 to 6 columns and rows; got \(columns) by \(rows)."

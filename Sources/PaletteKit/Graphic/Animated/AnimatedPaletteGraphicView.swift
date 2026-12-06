@@ -2,10 +2,11 @@
 import MetalKit
 import UIKit
 
-/// UIKit animated palette gradient. Hosts an `MTKView` and renders a living,
-/// LAB-blended multi-point gradient from a ``Palette``. Fills its bounds — mask
-/// to any shape with `layer.cornerRadius` or a mask layer, like
-/// ``PaletteGraphicView``.
+/// A UIKit view that draws the same moving gradient as
+/// ``AnimatedPaletteGraphic``.
+///
+/// The view renders with Metal and fills its bounds. Mask it to any shape
+/// with `layer.cornerRadius` or a mask layer, like ``PaletteGraphicView``.
 ///
 /// Honors Reduce Motion and Low Power Mode (holds a static frame) and pauses
 /// while off-screen.
@@ -15,6 +16,7 @@ public final class AnimatedPaletteGraphicView: UIView {
     private var palette: Palette
     private var configuration: AnimatedPaletteGraphic.Configuration
 
+    /// Creates an animated gradient view from a palette.
     public init(palette: Palette,
                 configuration: AnimatedPaletteGraphic.Configuration = .init()) {
         self.palette = palette
@@ -45,7 +47,8 @@ public final class AnimatedPaletteGraphicView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// Update the palette and/or configuration after creation.
+    /// Changes the palette, the configuration, or both. Arguments left out
+    /// keep their current values.
     public func update(palette: Palette? = nil,
                        configuration: AnimatedPaletteGraphic.Configuration? = nil) {
         if let palette { self.palette = palette }

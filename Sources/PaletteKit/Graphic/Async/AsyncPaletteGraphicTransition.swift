@@ -7,6 +7,7 @@ import SwiftUI
 /// Set on a SwiftUI subtree via `View.asyncPaletteGraphicTransition(_:)`.
 /// UIKit consumers configure ``AsyncPaletteGraphicView/transition`` directly.
 public struct AsyncPaletteGraphicTransition: Equatable, Sendable {
+    /// The animation the cross-fade runs with.
     public let animation: Animation
     /// Duration metadata. Rendering uses the timing in `animation`.
     public let duration: TimeInterval
@@ -40,8 +41,8 @@ public struct AsyncPaletteGraphicTransition: Equatable, Sendable {
 
 extension EnvironmentValues {
     /// Cross-fade transition applied to ``AsyncPaletteGraphic`` resolutions
-    /// in this subtree. Set with
-    /// ``SwiftUI/View/asyncPaletteGraphicTransition(_:)``. Default ``AsyncPaletteGraphicTransition/normal``.
+    /// in this subtree. Set it with `asyncPaletteGraphicTransition(_:)`. The
+    /// default is ``AsyncPaletteGraphicTransition/normal``.
     @Entry public var asyncPaletteGraphicTransition: AsyncPaletteGraphicTransition? = .normal
 }
 

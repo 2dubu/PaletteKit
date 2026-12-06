@@ -58,6 +58,14 @@ struct PaletteMeshGraphic_PaletteSeedTests {
         #expect(s1 == s2)
     }
 
+    @Test("the seed is the same in every process")
+    @available(iOS 18.0, *)
+    func stableAcrossLaunches() {
+        // A value recorded once: a per-process hash would not reproduce it.
+        let palette = Palette(colors: [PaletteColor(r: 18, g: 58, b: 143), PaletteColor(r: 242, g: 194, b: 0)])
+        #expect(PaletteMeshGraphicResolver.paletteSeed(palette: palette) == 0x1037_F60F_F6D1_42BE)
+    }
+
     @Test("different palettes produce different seeds")
     @available(iOS 18.0, *)
     func divergence() {

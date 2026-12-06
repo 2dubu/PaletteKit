@@ -39,6 +39,15 @@ All notable changes to PaletteKit are documented here.
 - Downsampling applies to CMYK, indexed, and extended-range `CGImage` sources.
 - Sampling no longer lines up with image columns, which made a striped image
   report a single color.
+- `PaletteMeshGraphic` renders the same mesh for the same palette on every
+  launch.
+- `AsyncPaletteGraphic` cross-fades from its placeholder instead of dropping
+  it and fading the graphic in over the background, and shows a cached result
+  in its first frame.
+- `AsyncPaletteGraphicView` leaves subviews added by the caller in place and
+  removes its placeholder once the graphic is shown.
+- `PaletteGraphic` without grain skips its Core Image pass, and render sizes
+  that are not finite or exceed 16,384 pixels return `nil` instead of trapping.
 
 ### Removed
 - `ExtractionOptions.quality`, `colorSpace`, `autoOrient`, `quantizer`, and

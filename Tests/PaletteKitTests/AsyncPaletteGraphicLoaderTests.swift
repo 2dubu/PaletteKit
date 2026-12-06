@@ -19,6 +19,33 @@ struct AsyncPaletteGraphicLoaderTests {
         }
     }
 
+    @Test("a cached result is reported before the first load")
+    func cachedPhaseBeforeLoad() {
+        let cache = PaletteCache(countLimit: 4)
+        let cached = ResolutionContext(
+            image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (10, 20, 30))),
+            options: .init(),
+            cacheKey: AnyHashable("first-frame")
+        )
+        let uncached = ResolutionContext(
+            image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (10, 20, 30))),
+            options: .init(),
+            cacheKey: AnyHashable("missing")
+        )
+        cache.set(palette: AsyncTestSupport.makePalette(rgb: (10, 20, 30)), swatches: nil, forKey: cached.storageKey)
+        let loader = AsyncPaletteGraphicLoader()
+
+        guard case .success(let palette, _, true) = loader.phase(for: cached, cache: cache) else {
+            Issue.record("expected the cached result")
+            return
+        }
+        #expect(palette.colors.first?.rgb == RGB(r: 10, g: 20, b: 30))
+        #expect(loader.phase(for: uncached, cache: cache).kind == .empty)
+        #expect(loader.phase(for: cached, cache: nil).kind == .empty)
+        // Looking ahead does not change the loader.
+        #expect(loader.phase.kind == .empty)
+    }
+
     @Test("load: cache hit returns .success(fromCache: true) without extraction")
     func cacheHitSync() async throws {
         let cache = PaletteCache(countLimit: 4)

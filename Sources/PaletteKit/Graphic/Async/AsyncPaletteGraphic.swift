@@ -91,20 +91,23 @@ public struct AsyncPaletteGraphic<Content: View>: View {
         let context = ResolutionContext(
             image: image, options: extractionOptions, cacheKey: cacheKey
         )
+        let phase = loader.phase(for: context, cache: cache)
         ZStack {
-            content(loader.phase)
-                .modifier(TransitionAnimationModifier(
-                    transition: shouldAnimate ? transition : nil
-                ))
+            content(phase)
         }
+        // Animating the phase change itself lets the outgoing placeholder
+        // fade out while the graphic fades in. A transition on the content
+        // alone only faded the graphic in over an empty background.
+        .animation(Self.animates(phase) ? transition?.animation : nil, value: phase.kind)
         .task(id: context) {
             loader.onFailure = onFailure
             loader.load(context: context, cache: cache)
         }
     }
 
-    private var shouldAnimate: Bool {
-        if case .success(_, _, let fromCache) = loader.phase {
+    /// A newly extracted result animates; one served from the cache appears at once.
+    private static func animates(_ phase: AsyncPaletteGraphicPhase) -> Bool {
+        if case .success(_, _, let fromCache) = phase {
             return !fromCache
         }
         return false
@@ -172,22 +175,6 @@ extension AsyncPaletteGraphic where Content == AnyView {
             onFailure: onFailure,
             placeholder: { Color.clear }
         )
-    }
-}
-
-// MARK: - Transition wrapper
-
-/// Applies the env-derived cross-fade animation to the resolved graphic
-/// only on async resolutions (cache hit → no transition).
-private struct TransitionAnimationModifier: ViewModifier {
-    let transition: AsyncPaletteGraphicTransition?
-
-    func body(content: Content) -> some View {
-        if let transition {
-            content.transition(.opacity.animation(transition.animation))
-        } else {
-            content
-        }
     }
 }
 #endif

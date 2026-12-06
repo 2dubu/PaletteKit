@@ -64,7 +64,10 @@ extension ThumbnailMesh: Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         guard let mesh = ThumbnailMesh(data: try container.decode(Data.self)) else {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "The data does not describe a thumbnail mesh.")
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "The data does not describe a thumbnail mesh."
+            )
         }
         self = mesh
     }

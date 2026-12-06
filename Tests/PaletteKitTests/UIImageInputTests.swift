@@ -8,7 +8,8 @@ import UIKit
 struct UIImageInputTests {
     /// Red, green, blue and yellow quadrants in reading order.
     private static func quadrants() -> CGImage {
-        let width = 64, height = 32
+        let width = 64
+        let height = 32
         return TestImage.make(width: width, height: height) { x, y in
             switch (x < width / 2, y < height / 2) {
             case (true, true): return [255, 0, 0, 255]

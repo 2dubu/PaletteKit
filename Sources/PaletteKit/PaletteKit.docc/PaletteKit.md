@@ -36,8 +36,8 @@ PaletteKit also draws graphics from a palette: a gradient with film grain
 (``PaletteGraphic``), a mesh gradient (``PaletteMeshGraphic``), and a slowly
 moving gradient (``AnimatedPaletteGraphic``).
 
-Extraction and ``ThumbnailMesh`` run on iOS 17 and macOS 14 and later. The graphic
-views need UIKit.
+Extraction, ``ThumbnailMesh``, and ``ThumbnailMeshGraphic`` run on iOS 17 and
+macOS 14 and later. The palette graphic views need UIKit.
 
 ## Topics
 

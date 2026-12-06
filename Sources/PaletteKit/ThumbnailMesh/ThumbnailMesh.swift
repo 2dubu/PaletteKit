@@ -112,6 +112,6 @@ public struct ThumbnailMesh: Sendable, Hashable {
     static let maxColorLevel = 15
 }
 
-/// The earlier name of ``ThumbnailMesh``.
+/// The earlier name of ``ThumbnailMesh``, kept until PaletteKit 4.
 @available(*, deprecated, renamed: "ThumbnailMesh")
 public typealias ImageMesh = ThumbnailMesh

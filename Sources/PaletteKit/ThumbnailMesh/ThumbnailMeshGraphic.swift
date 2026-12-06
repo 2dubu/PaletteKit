@@ -52,7 +52,7 @@ public struct ThumbnailMeshGraphic: View {
     private static let fallbackSize = 64
 }
 
-/// The earlier name of ``ThumbnailMeshGraphic``.
+/// The earlier name of ``ThumbnailMeshGraphic``, kept until PaletteKit 4.
 @available(*, deprecated, renamed: "ThumbnailMeshGraphic")
 public typealias ImageMeshPlaceholder = ThumbnailMeshGraphic
 

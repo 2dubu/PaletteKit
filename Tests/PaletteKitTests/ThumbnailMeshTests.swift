@@ -77,7 +77,9 @@ struct ThumbnailMeshTests {
         let uniform = ThumbnailMesh(
             columnSteps: evenSteps,
             rowSteps: evenSteps,
-            colorLevels: Self.levels(ThumbnailMeshFitter.colors(for: image, columnSteps: evenSteps, rowSteps: evenSteps))
+            colorLevels: Self.levels(
+                ThumbnailMeshFitter.colors(for: image, columnSteps: evenSteps, rowSteps: evenSteps)
+            )
         )
         let fittedError = Self.meanSquaredError(Self.rendered(fitted), image)
         let uniformError = Self.meanSquaredError(Self.rendered(uniform), image)
@@ -266,6 +268,8 @@ struct ThumbnailMeshTests {
     }
 
     // MARK: - Earlier names
+
+    // The deprecated aliases are removed in PaletteKit 4, and this test with them.
 
     @MainActor
     @available(*, deprecated)

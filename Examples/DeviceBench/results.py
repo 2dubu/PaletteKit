@@ -317,7 +317,8 @@ def summary(path):
         )
 
     summarize_extraction(by_experiment.get("extraction", []))
-    summarize_thumbnailmesh(by_experiment.get("thumbnailmesh", []))
+    # Runs recorded before the rename name the experiment "imagemesh".
+    summarize_thumbnailmesh(by_experiment.get("thumbnailmesh", []) + by_experiment.get("imagemesh", []))
     summarize_decode(by_experiment.get("decode", []))
     summarize_originals(by_experiment.get("originals", []))
 

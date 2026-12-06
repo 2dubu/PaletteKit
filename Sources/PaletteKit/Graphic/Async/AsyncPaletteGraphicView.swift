@@ -1,14 +1,13 @@
 #if canImport(UIKit)
 import UIKit
 
-/// UIKit palette-driven graphic that loads its source asynchronously.
+/// A UIKit view that extracts a palette from an image and then draws a
+/// ``PaletteGraphicView``.
 ///
-/// `AsyncPaletteGraphicView` is the async-loading sibling of
-/// ``PaletteGraphicView``: assign an ``ImageSource`` to ``imageSource``
-/// and the view extracts the palette internally before rendering. While
-/// extraction is in flight (or if it fails) ``placeholderView`` is shown.
-///
-/// For SwiftUI consumers see ``AsyncPaletteGraphic``.
+/// Assign an ``ImageSource`` to ``imageSource`` and the view extracts the
+/// palette off the main thread, caches it, and draws the graphic. While the
+/// extraction runs, and if it fails, the view shows ``placeholderView``. In
+/// SwiftUI, use ``AsyncPaletteGraphic``.
 ///
 /// ```swift
 /// let view = AsyncPaletteGraphicView(frame: .zero)
@@ -109,6 +108,7 @@ public final class AsyncPaletteGraphicView: UIView {
 
     // MARK: - Init
 
+    /// Creates a view that shows its placeholder until ``imageSource`` is set.
     public override init(frame: CGRect) {
         super.init(frame: frame)
         installPlaceholder(defaultPlaceholder)

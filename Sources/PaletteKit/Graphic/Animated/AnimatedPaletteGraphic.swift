@@ -1,9 +1,10 @@
 import Foundation
 import simd
 
-/// A "living gradient": renders an extracted ``Palette`` as a slowly morphing,
-/// LAB-blended, multi-point gradient. Fills its frame — clip to any shape with
-/// `.clipShape`.
+/// A slowly moving gradient drawn from a palette.
+///
+/// The colors drift around the frame and blend in CIE LAB. The gradient fills
+/// its frame; clip it to any shape with `clipShape(_:)`.
 ///
 /// ```swift
 /// AnimatedPaletteGraphic(
@@ -24,6 +25,7 @@ public struct AnimatedPaletteGraphic {
     let palette: Palette
     let configuration: Configuration
 
+    /// Creates an animated gradient from a palette.
     public init(palette: Palette, configuration: Configuration = .init()) {
         self.palette = palette
         self.configuration = configuration
@@ -40,6 +42,7 @@ extension AnimatedPaletteGraphic {
         /// When `false`, the gradient holds a static frame.
         public var isAnimated: Bool
 
+        /// Creates a configuration. Every parameter has a default.
         public init(
             colorCount: ColorCount = .three,
             speed: FlowSpeed = .regular,

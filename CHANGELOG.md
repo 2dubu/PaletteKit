@@ -31,7 +31,7 @@ All notable changes to PaletteKit are documented here.
 - Palettes are clustered in OKLab by cutting where the squared error drops
   most, and each color is the mean of its pixels. Against 2.3.1, the color
   error to the source falls by about a quarter on the CQ100 and Kodak sets,
-  neutral images stay neutral, and near-duplicate colors no longer appear.
+  neutral images stay neutral, and near-duplicate colors become rare.
 - Images are read at a longest edge of 256 pixels by default, and every pixel
   is used. `Downsample.default` is now `.maxEdge(256)`.
 - Encoded images are decoded at a fraction of their size instead of through an
@@ -77,6 +77,9 @@ All notable changes to PaletteKit are documented here.
   removes its placeholder once the graphic is shown.
 - `PaletteGraphic` without grain skips its Core Image pass, and render sizes
   that are not finite or exceed 16,384 pixels return `nil` instead of trapping.
+- The DocC articles are part of the `PaletteKit` target, so they are built
+  with the documentation. They are rewritten for 3.0.0, with new guides for
+  `ImageMesh` and for migrating from version 2.
 
 ### Removed
 - `ExtractionOptions.quality`, `colorSpace`, `autoOrient`, `quantizer`, and

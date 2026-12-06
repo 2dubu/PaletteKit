@@ -17,52 +17,85 @@ public struct PaletteColor: Hashable, Sendable {
     /// Share of the total palette population, in `0...1`.
     public let proportion: Double
 
+    /// Creates a color from its sRGB channels.
+    ///
+    /// - Parameters:
+    ///   - rgb: The sRGB channels.
+    ///   - population: The number of pixels the color stands for.
+    ///   - proportion: The color's share of its palette, from 0 through 1.
     public init(rgb: RGB, population: Int = 0, proportion: Double = 0) {
         self.rgb = rgb
         self.population = population
         self.proportion = proportion
     }
 
+    /// Creates a color from separate sRGB channel values.
+    ///
+    /// - Parameters:
+    ///   - red: The red channel, from 0 through 255.
+    ///   - green: The green channel, from 0 through 255.
+    ///   - blue: The blue channel, from 0 through 255.
+    ///   - population: The number of pixels the color stands for.
+    ///   - proportion: The color's share of its palette, from 0 through 1.
     public init(red: UInt8, green: UInt8, blue: UInt8, population: Int = 0, proportion: Double = 0) {
         self.init(rgb: RGB(red: red, green: green, blue: blue), population: population, proportion: proportion)
     }
 }
 
 extension PaletteColor {
+    /// The color as a lowercase hexadecimal string such as `#1a2b3c`.
     public var hex: String {
         String(format: "#%02x%02x%02x", rgb.red, rgb.green, rgb.blue)
     }
 
+    /// The color in the HSL model.
     public var hsl: HSL {
         Self.rgbToHSL(rgb)
     }
 
+    /// The color in OKLCH, where equal steps look about equally different.
     public var oklch: OKLCH {
         OKLab.lch(from: OKLab.lab(from: rgb))
     }
 
+    /// The WCAG relative luminance, from 0 for black through 1 for white.
     public var luminance: Double {
         Self.relativeLuminance(rgb)
     }
 
+    /// A Boolean value that indicates whether white text contrasts with
+    /// this color at least as well as black text does.
     public var isDark: Bool {
         luminance <= 0.179
     }
 
+    /// A Boolean value that indicates whether black text contrasts with
+    /// this color better than white text does.
     public var isLight: Bool {
         !isDark
     }
 
+    /// Black or white, whichever has the higher contrast ratio against this
+    /// color.
     public var textColor: PaletteColor {
         isDark ? .white : .black
     }
 
+    /// The WCAG contrast ratios of a color against white and black.
     public struct Contrast: Hashable, Sendable {
+        /// The contrast ratio against white, from 1 through 21, rounded to
+        /// two decimal places.
         public var white: Double
+        /// The contrast ratio against black, from 1 through 21, rounded to
+        /// two decimal places.
         public var black: Double
+        /// Black or white, whichever has the higher ratio.
         public var foreground: PaletteColor
     }
 
+    /// The contrast ratios of this color against white and black.
+    ///
+    /// WCAG asks for at least 4.5 for body text and 3 for large text.
     public var contrast: Contrast {
         let lum = luminance
         let white = Self.contrastRatio(lum, 1)
@@ -76,17 +109,24 @@ extension PaletteColor {
 }
 
 extension PaletteColor {
+    /// White, with no population.
     public static let white = PaletteColor(red: 255, green: 255, blue: 255)
+    /// Black, with no population.
     public static let black = PaletteColor(red: 0, green: 0, blue: 0)
 }
 
 extension PaletteColor {
+    /// A CSS color notation.
     public enum CSSFormat: Sendable {
+        /// `rgb(26, 43, 60)`.
         case rgb
+        /// `hsl(210, 40%, 17%)`.
         case hsl
+        /// `oklch(0.283 0.039 249.3)`.
         case oklch
     }
 
+    /// The color as a CSS color value.
     public func css(_ format: CSSFormat = .rgb) -> String {
         switch format {
         case .rgb:

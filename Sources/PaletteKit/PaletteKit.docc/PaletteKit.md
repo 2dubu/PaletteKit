@@ -1,0 +1,112 @@
+# ``PaletteKit``
+
+Extract color palettes from images, and show a gradient placeholder of a few
+dozen bytes while an image loads.
+
+## Overview
+
+PaletteKit reads an image and tells you which colors it is made of.
+``PaletteExtractor`` returns the most common color, a palette ordered by how
+much of the image each color covers, or a color for each of six roles such as
+vibrant and dark muted. The colors are grouped in OKLab, a color space in which
+equal distances look about equally different, so a palette holds the colors a
+person would name rather than the ones that happen to be far apart in RGB.
+
+```swift
+import PaletteKit
+
+let extractor = PaletteExtractor()
+let (palette, swatches) = try await extractor.paletteAndSwatches(from: .url(fileURL))
+
+for color in palette {
+    print(color.hex, color.proportion)
+}
+let accent = swatches.color(for: .vibrant, fallback: palette.dominant ?? .black)
+```
+
+``ImageMesh`` fits a small mesh gradient to an image. It travels as 21 to 27
+bytes and ``ImageMeshPlaceholder`` draws it while the image loads:
+
+```swift
+let mesh = try await ImageMesh(fitting: .url(fileURL))
+let bytes = mesh.data   // 27 bytes
+```
+
+PaletteKit also draws graphics from a palette: a gradient with film grain
+(``PaletteGraphic``), a mesh gradient (``PaletteMeshGraphic``), and a slowly
+moving gradient (``AnimatedPaletteGraphic``).
+
+Extraction and ``ImageMesh`` run on iOS 17 and macOS 14 and later. The graphic
+views need UIKit.
+
+## Topics
+
+### Essentials
+
+- <doc:GettingStarted>
+- <doc:ChoosingAnExtractionResult>
+- <doc:MigratingToPaletteKit3>
+
+### Extracting colors
+
+- <doc:ImageColorExtraction>
+- <doc:Options>
+- ``PaletteExtractor``
+- ``ImageSource``
+- ``FallbackStrategy``
+- ``PaletteError``
+
+### Colors and palettes
+
+- ``Palette``
+- ``PaletteColor``
+- ``RGB``
+- ``HSL``
+- ``OKLCH``
+
+### Swatches
+
+- ``SwatchMap``
+- ``Swatch``
+- ``SwatchRole``
+- ``SwatchClassifier``
+
+### Image placeholders
+
+- <doc:ImageMeshPlaceholders>
+- ``ImageMesh``
+- ``ImageMeshPlaceholder``
+
+### Palette graphics
+
+- <doc:Card>
+- ``PaletteGraphic``
+- ``PaletteGraphicView``
+- ``PaletteMeshGraphic``
+- ``AnimatedPaletteGraphic``
+- ``AnimatedPaletteGraphicView``
+- ``ColorCount``
+- ``SwatchStrategy``
+- ``GradientDirection``
+- ``GrainStyle``
+- ``FlowSpeed``
+
+### Loading graphics from an image
+
+- <doc:AsyncLoading>
+- ``AsyncPaletteGraphic``
+- ``AsyncPaletteGraphicView``
+- ``AsyncPaletteGraphicPhase``
+- ``AsyncPaletteGraphicTransition``
+- ``PaletteCache``
+
+### How it works
+
+- <doc:AlgorithmDeepDive>
+- <doc:ColorSpaces>
+- <doc:PerformanceTuning>
+- <doc:FAQ>
+
+### Version
+
+- ``paletteKitVersion``

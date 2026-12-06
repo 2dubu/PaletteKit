@@ -8,6 +8,7 @@ public struct PaletteInsights: Sendable, Hashable {
     /// One vivid sentence describing the palette's mood.
     public let summary: String
 
+    /// Creates insights from a name and a summary you already have.
     public init(name: String, summary: String) {
         self.name = name
         self.summary = summary

@@ -32,7 +32,8 @@ alternatives, or trade-offs when they help reviewers evaluate the approach.
 ## Verification
 
 <!--
-Describe the tests added or updated and list the commands you ran.
+Describe the tests added or updated and list the commands you ran. When a
+change needs no tests, such as a documentation or release change, say why.
 
 For a bug fix, include a minimal regression case representing the root cause.
 A reported attachment may be retained as an additional end-to-end fixture, but
@@ -45,12 +46,19 @@ should not be the only regression test.
 
 ## Compatibility and Impact
 
-<!-- Replace the examples below with the relevant information. -->
+<!--
+Replace the examples below with the relevant information.
+
+Record any change users can notice, including behavior and performance changes
+without API changes, in the changelog. For a breaking change, add migration
+notes under Additional Context.
+-->
 
 - Public API: None / Additive / Breaking
 - Behavioral impact:
 - Performance impact:
 - Affected platforms:
+- Changelog: Updated / Not needed, with the reason
 
 ## Additional Context
 
@@ -58,11 +66,3 @@ should not be the only regression test.
 Add benchmarks, migration notes, screenshots, or other useful review information.
 Remove this section when it is not applicable.
 -->
-
-## Checklist
-
-- [ ] This pull request is focused and contains no unrelated changes.
-- [ ] Tests were added or updated where behavior changed, or I explained why they are not needed.
-- [ ] Regression tests cover the intended behavior or root cause rather than only a reported sample.
-- [ ] Public API changes are documented and reflected in the changelog, or this pull request has none.
-- [ ] I considered source compatibility, behavioral changes, and performance impact.

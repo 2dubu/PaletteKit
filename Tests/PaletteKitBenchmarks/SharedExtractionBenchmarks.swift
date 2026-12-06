@@ -23,7 +23,7 @@ final class SharedExtractionBenchmarks: XCTestCase {
     private func measureResolution(_ operation: Operation) throws {
         let image = try makeImage()
         let extractor = PaletteExtractor()
-        let options = ExtractionOptions(colorCount: 10, colorSpace: .oklch, quantizer: .cpu)
+        let options = ExtractionOptions(colorCount: 10)
         measure(metrics: [XCTClockMetric(), XCTCPUMetric()]) {
             let completed = expectation(description: "palette and swatches")
             Task {

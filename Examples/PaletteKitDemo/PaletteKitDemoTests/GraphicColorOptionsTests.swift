@@ -30,7 +30,7 @@ struct GraphicColorOptionsTests {
 
     @Test("Strategy changes correct unavailable selections and preserve valid ones")
     func strategyChanges() {
-        let palette = Palette(colors: [.white, gray(200), gray(70), .black], colorSpaceUsed: .oklch)
+        let palette = Palette(colors: [.white, gray(200), gray(70), .black])
         let swatches = SwatchMap(
             vibrant: swatch(.black, .vibrant),
             muted: swatch(.white, .muted),
@@ -61,7 +61,7 @@ struct GraphicColorOptionsTests {
         #expect(fewer.selection(preserving: .five) == .three)
         #expect(full.selection(preserving: .three) == .three)
 
-        let palette = Palette(colors: [.white, gray(140), .black], colorSpaceUsed: .oklch)
+        let palette = Palette(colors: [.white, gray(140), .black])
         let collapsed = GraphicColorOptions(palette: palette,
             swatches: SwatchMap(vibrant: swatch(.black, .vibrant)), strategy: .vibrant)
         #expect(collapsed.isSingleColor)
@@ -69,7 +69,7 @@ struct GraphicColorOptionsTests {
     }
 
     private func options(_ colors: [PaletteColor]) -> GraphicColorOptions {
-        GraphicColorOptions(palette: Palette(colors: colors, colorSpaceUsed: .oklch), swatches: nil, strategy: .vibrant)
+        GraphicColorOptions(palette: Palette(colors: colors), swatches: nil, strategy: .vibrant)
     }
 
     private func gray(_ value: UInt8) -> PaletteColor { PaletteColor(r: value, g: value, b: value) }

@@ -17,8 +17,7 @@ struct LiveGenerationTests {
             colors: [
                 PaletteColor(r: 200, g: 90, b: 40, population: 60, proportion: 0.6),
                 PaletteColor(r: 240, g: 200, b: 70, population: 40, proportion: 0.4),
-            ],
-            colorSpaceUsed: .sRGB
+            ]
         )
         let insights = try await generator.insights(for: palette, locale: Locale(identifier: "en_US"))
 

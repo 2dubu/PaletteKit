@@ -30,7 +30,7 @@ struct AnimatedPaletteGraphicConfigurationTests {
         let palette = Palette(colors: [
             PaletteColor(r: 18, g: 58, b: 143),
             PaletteColor(r: 242, g: 194, b: 0),
-        ], colorSpaceUsed: .sRGB)
+        ])
 
         let three = AnimatedPaletteGraphic.Configuration(colorCount: .three).resolveLABColors(from: palette)
         #expect(three.count == 3)

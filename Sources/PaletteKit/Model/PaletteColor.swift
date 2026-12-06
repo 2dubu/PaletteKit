@@ -38,7 +38,7 @@ extension PaletteColor {
     }
 
     public var oklch: OKLCH {
-        OKLCHConversion.rgbToOKLCH(rgb)
+        OKLab.lch(from: OKLab.lab(from: rgb))
     }
 
     public var luminance: Double {

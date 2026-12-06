@@ -178,11 +178,11 @@ struct AsyncPaletteGraphicLoaderTests {
         #expect(ctx.storageKey.source == .url(url.absoluteString))
     }
 
-    @Test("ResolutionContext: different quality strides produce different keys")
-    func contextHashSensitiveToQuality() {
+    @Test("ResolutionContext: different downsample limits produce different keys")
+    func contextHashSensitiveToDownsample() {
         let url = URL(string: "https://example.com/img.jpg")!
-        var optsA = ExtractionOptions(); optsA.quality = .stride(10)
-        var optsB = ExtractionOptions(); optsB.quality = .stride(2)
+        var optsA = ExtractionOptions(); optsA.downsample = .maxEdge(256)
+        var optsB = ExtractionOptions(); optsB.downsample = .maxEdge(512)
         let a = ResolutionContext(image: .url(url), options: optsA, cacheKey: nil)
         let b = ResolutionContext(image: .url(url), options: optsB, cacheKey: nil)
         #expect(a.storageKey != b.storageKey)

@@ -8,12 +8,13 @@ import UIKit
 struct AsyncPaletteLifecycleTests {
     @Test("cancelled ordinary failure does not replace the next cached success")
     func cancelledFailureDoesNotReplaceSuccess() async throws {
-        let quantizer = SuspendedFailureQuantizer()
+        let extraction = StubExtraction(failures: .max, suspends: true)
         let cache = PaletteCache(countLimit: 4)
         let loader = AsyncPaletteGraphicLoader()
+        loader.extract = extraction.closure
         let old = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40))),
-            options: .init(colorSpace: .sRGB, quantizer: .custom(quantizer)),
+            options: .init(),
             cacheKey: "old"
         )
         let next = ResolutionContext(
@@ -26,10 +27,10 @@ struct AsyncPaletteLifecycleTests {
         loader.onFailure = { _ in failures += 1 }
         loader.load(context: old, cache: cache)
         do {
-            try await AsyncTestSupport.nextEvent(from: quantizer.started, waitingFor: "suspended quantizer")
+            try await AsyncTestSupport.nextEvent(from: extraction.started, waitingFor: "suspended extraction")
             let oldTask = try #require(loader.cancel())
             loader.load(context: next, cache: cache)
-            await quantizer.resume()
+            await extraction.resume()
             await oldTask.value
             #expect(failures == 0)
             guard case .success(let palette, _, true) = loader.phase else {
@@ -39,8 +40,45 @@ struct AsyncPaletteLifecycleTests {
             #expect(palette.colors.map(\.rgb) == expected.colors.map(\.rgb))
         } catch {
             let task = loader.cancel()
-            await quantizer.resume()
+            await extraction.resume()
             await task?.value
+            throw error
+        }
+    }
+
+    @Test("cancellation during extraction cannot publish or cache")
+    func cancelDuringExtraction() async throws {
+        let extraction = StubExtraction(suspends: true)
+        let cache = PaletteCache(countLimit: 4)
+        let context = ResolutionContext(
+            image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40))),
+            options: .init(),
+            cacheKey: AnyHashable("cancelled")
+        )
+        let loader = AsyncPaletteGraphicLoader()
+        loader.extract = extraction.closure
+        var successCount = 0
+        var failureCount = 0
+        loader.onSuccess = { _, _, _ in successCount += 1 }
+        loader.onFailure = { _ in failureCount += 1 }
+        loader.load(context: context, cache: cache)
+        do {
+            try await AsyncTestSupport.nextEvent(from: extraction.started, waitingFor: "the suspended extraction")
+            let cancelled = try #require(loader.cancel())
+            await extraction.resume()
+            await cancelled.value
+
+            #expect(successCount == 0)
+            #expect(failureCount == 0)
+            #expect(cache.entry(forKey: context.storageKey) == nil)
+            guard case .loading = loader.phase else {
+                Issue.record("cancelled load changed phase")
+                return
+            }
+        } catch {
+            let cancelled = loader.cancel()
+            await extraction.resume()
+            await cancelled?.value
             throw error
         }
     }
@@ -97,19 +135,20 @@ struct AsyncPaletteLifecycleTests {
         try await resolve(view, image: image)
         #expect(view.subviews.contains { $0 is PaletteGraphicView })
 
-        let quantizer = SuspendedFailureQuantizer()
+        let extraction = StubExtraction(failures: .max, suspends: true)
         let (failures, failureContinuation) = AsyncStream<Void>.makeStream()
         view.onFailure = { _ in failureContinuation.yield(); failureContinuation.finish() }
-        view.extractionOptions = .init(colorSpace: .sRGB, quantizer: .custom(quantizer))
+        view.loader.extract = extraction.closure
+        view.extractionOptions = .init(colorCount: 5)
         #expect(view.subviews == [placeholder])
         do {
-            try await AsyncTestSupport.nextEvent(from: quantizer.started, waitingFor: "replacement load")
-            await quantizer.resume()
+            try await AsyncTestSupport.nextEvent(from: extraction.started, waitingFor: "replacement load")
+            await extraction.resume()
             try await AsyncTestSupport.nextEvent(from: failures, waitingFor: "replacement failure")
             #expect(view.subviews == [placeholder])
         } catch {
             view.cancel()
-            await quantizer.resume()
+            await extraction.resume()
             throw error
         }
     }
@@ -141,7 +180,7 @@ struct AsyncPaletteLifecycleTests {
         view.cache = nil
         view.transition = nil
         let image = ImageSource.cgImage(AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40)))
-        view.extractionOptions = .init(colorSpace: .sRGB, quantizer: .custom(FailOnceQuantizer()))
+        view.loader.extract = StubExtraction(failures: 1).closure
         let (events, continuation) = AsyncStream<Void>.makeStream()
         var failures = 0
         view.onFailure = { _ in
@@ -163,46 +202,6 @@ struct AsyncPaletteLifecycleTests {
         view.onFailure = { _ in continuation.finish() }
         view.imageSource = .cgImage(image)
         try await AsyncTestSupport.nextEvent(from: events, waitingFor: "view resolution")
-    }
-}
-
-private actor SuspendedFailureQuantizer: Quantizer {
-    nonisolated let name = "SuspendedFailure"
-    nonisolated let started: AsyncStream<Void>
-    private let entered: AsyncStream<Void>.Continuation
-    private var continuation: CheckedContinuation<Void, Never>?
-    private var released = false
-
-    init() { (started, entered) = AsyncStream<Void>.makeStream() }
-    func prepare() async throws {}
-
-    func quantize(pixels: [PixelTriplet], maxColors: Int) async throws -> [QuantizedColor] {
-        if !released {
-            await withCheckedContinuation { continuation in
-                self.continuation = continuation
-                entered.yield()
-                entered.finish()
-            }
-        }
-        throw PaletteError.imageEmpty
-    }
-
-    func resume() {
-        released = true
-        continuation?.resume()
-        continuation = nil
-    }
-}
-private actor FailOnceQuantizer: Quantizer {
-    nonisolated let name = "FailOnce"
-    private var hasFailed = false
-    func prepare() async throws {}
-    func quantize(pixels: [PixelTriplet], maxColors: Int) async throws -> [QuantizedColor] {
-        if !hasFailed {
-            hasFailed = true
-            throw PaletteError.imageEmpty
-        }
-        return [QuantizedColor(color: PixelTriplet(r: 40, g: 60, b: 180), population: pixels.count)]
     }
 }
 #endif

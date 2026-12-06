@@ -9,7 +9,7 @@ struct PaletteInsightsGeneratorTests {
     @available(iOS 26, macOS 26, visionOS 26, *)
     func emptyPalette() async {
         let generator = PaletteInsightsGenerator()
-        let empty = Palette(colors: [], colorSpaceUsed: .sRGB)
+        let empty = Palette(colors: [])
         do {
             _ = try await generator.insights(for: empty)
             Issue.record("expected emptyPalette to throw")

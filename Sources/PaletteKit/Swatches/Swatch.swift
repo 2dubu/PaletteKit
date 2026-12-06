@@ -16,7 +16,7 @@ public struct Swatch: Sendable, Hashable {
     public let bodyTextColor: PaletteColor
 }
 
-public struct SwatchMap: Sendable {
+public struct SwatchMap: Sendable, Hashable {
     public let vibrant: Swatch?
     public let muted: Swatch?
     public let darkVibrant: Swatch?

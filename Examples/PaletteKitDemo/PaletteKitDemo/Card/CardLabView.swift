@@ -181,7 +181,7 @@ struct CardLabView: View {
 
     private var directionPicker: some View {
         Picker("Direction", selection: $direction) {
-            ForEach(GradientDirection.allCases) { d in Text(d.rawValue).tag(d) }
+            ForEach(GradientDirection.allCases, id: \.self) { d in Text(d.label).tag(d) }
         }
         .pickerStyle(.segmented)
     }
@@ -211,7 +211,7 @@ struct CardLabView: View {
 
     private var strategyPicker: some View {
         Picker("Strategy", selection: $strategy) {
-            ForEach(SwatchStrategy.allCases) { s in Text(s.rawValue).tag(s) }
+            ForEach(SwatchStrategy.allCases, id: \.self) { s in Text(s.label).tag(s) }
         }
         .pickerStyle(.segmented)
     }
@@ -225,7 +225,7 @@ struct CardLabView: View {
 
     private var grainPicker: some View {
         Picker("Grain", selection: $grain) {
-            ForEach(GrainStyle.allCases) { s in Text(s.rawValue).tag(s) }
+            ForEach(GrainStyle.allCases, id: \.self) { s in Text(s.label).tag(s) }
         }
         .pickerStyle(.segmented)
     }
@@ -274,7 +274,7 @@ struct CardLabView: View {
 
     private func footerLabel(cp: ResolvedColors) -> some View {
         VStack(spacing: 2) {
-            Text("\(direction.rawValue) · \(strategy.rawValue) · \(grain.rawValue)")
+            Text("\(direction.label) · \(strategy.label) · \(grain.label)")
                 .font(.system(.caption, design: .rounded, weight: .semibold))
                 .foregroundStyle(Color(cp.accent).opacity(0.85))
             Text(direction.subtitle)
@@ -299,11 +299,43 @@ struct CardLabView: View {
     }
 }
 
+// MARK: - Labels
+
+// PaletteKit's option types carry no display text, so the demo names them.
+
 private extension GradientDirection {
+    var label: String {
+        switch self {
+        case .linear: "Linear"
+        case .radial: "Radial"
+        }
+    }
+
     var subtitle: String {
         switch self {
-        case .linear: return "diagonal flow"
-        case .radial: return "off-center radial"
+        case .linear: "diagonal flow"
+        case .radial: "off-center radial"
+        }
+    }
+}
+
+private extension SwatchStrategy {
+    var label: String {
+        switch self {
+        case .vibrant: "Vibrant"
+        case .contrast: "Contrast"
+        case .muted: "Muted"
+        }
+    }
+}
+
+private extension GrainStyle {
+    var label: String {
+        switch self {
+        case .none: "None"
+        case .subtle: "Subtle"
+        case .standard: "Standard"
+        case .heavy: "Heavy"
         }
     }
 }

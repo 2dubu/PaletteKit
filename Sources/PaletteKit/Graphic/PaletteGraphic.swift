@@ -144,35 +144,26 @@ extension PaletteGraphic {
 }
 
 /// How a ``PaletteGraphic`` flows its color stops across the bounds.
-public enum GradientDirection: String, CaseIterable, Identifiable, Sendable {
+public enum GradientDirection: CaseIterable, Hashable, Sendable {
     /// Diagonal flow from `linearStart` to `linearEnd`. Default anchors
     /// run bottom-leading → top-trailing.
-    case linear = "Linear"
+    case linear
 
     /// Concentric color rings radiating from an off-center anchor in the
     /// upper-right quadrant.
-    case radial = "Radial"
-
-    public var id: String { rawValue }
-
-    /// Short human-readable description of the flow shape, suitable for
-    /// picker subtitles or accessibility labels.
-    public var subtitle: String {
-        switch self {
-        case .linear: return "diagonal flow"
-        case .radial: return "off-center radial"
-        }
-    }
+    case radial
 }
 
 /// Film-grain texture intensity for ``PaletteGraphic``.
-public enum GrainStyle: String, CaseIterable, Identifiable, Sendable {
-    case none = "None"
-    case subtle = "Subtle"
-    case standard = "Standard"
-    case heavy = "Heavy"
-
-    public var id: String { rawValue }
+public enum GrainStyle: CaseIterable, Hashable, Sendable {
+    /// No grain.
+    case none
+    /// A light texture that is barely visible.
+    case subtle
+    /// The default amount of grain.
+    case standard
+    /// A coarse, clearly visible texture.
+    case heavy
 
     /// Numeric weight applied to the grain ColorMatrix inside the renderer.
     public var intensity: Double {

@@ -12,8 +12,9 @@ public enum SwatchRole: String, Sendable, Hashable, CaseIterable {
 public struct Swatch: Sendable, Hashable {
     public let color: PaletteColor
     public let role: SwatchRole
-    public let titleTextColor: PaletteColor
-    public let bodyTextColor: PaletteColor
+
+    /// Black or white, whichever reads better on ``color``.
+    public var textColor: PaletteColor { color.textColor }
 }
 
 public struct SwatchMap: Sendable, Hashable {

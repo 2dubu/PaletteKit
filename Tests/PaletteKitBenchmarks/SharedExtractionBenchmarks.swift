@@ -76,8 +76,7 @@ final class SharedExtractionBenchmarks: XCTestCase {
                 append(UInt64(byte))
             }
             appendColor(swatch.color)
-            appendColor(swatch.titleTextColor)
-            appendColor(swatch.bodyTextColor)
+            appendColor(swatch.textColor)
         }
         return result
     }

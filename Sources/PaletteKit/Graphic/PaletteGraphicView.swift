@@ -74,7 +74,7 @@ public final class PaletteGraphicView: UIView {
     /// the view isn't yet attached to a window the trait collection's
     /// scale can be `0`, so the result is clamped to a minimum of `1`
     /// to avoid producing a 1×1 placeholder image.
-    public func snapshotImage(scale: CGFloat? = nil) -> UIImage? {
+    public func makeImage(scale: CGFloat? = nil) -> UIImage? {
         let resolvedScale = max(scale ?? traitCollection.displayScale, 1)
         let pixelSize = CGSize(
             width: max(bounds.width * resolvedScale, 1),

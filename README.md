@@ -97,7 +97,7 @@ PaletteGraphic(palette: palette, swatches: swatches, configuration: configuratio
 
 UIKit: `PaletteGraphicView` (`UIView`, no `UIHostingController`). For a static
 `UIImage`, use `PaletteGraphic.makeImage(size:scale:)` or
-`PaletteGraphicView.snapshotImage(scale:)`.
+`PaletteGraphicView.makeImage(scale:)`.
 
 ### Load asynchronously
 

@@ -22,7 +22,7 @@ public enum AsyncPaletteGraphicPhase: Sendable {
     /// Palette resolved. `fromCache` is `true` when the result came
     /// from ``PaletteCache`` (synchronous resolution, no transition);
     /// `false` when newly extracted.
-    case success(palette: Palette, swatches: SwatchMap?, fromCache: Bool)
+    case success(palette: Palette, swatches: SwatchMap, fromCache: Bool)
 
     /// Extraction failed. The placeholder remains visible by default
     /// in the convenience init; the phase init lets the caller render

@@ -32,7 +32,7 @@ struct AsyncPaletteGraphicLoaderTests {
             configuration: .init(),
             cacheKey: AnyHashable("missing")
         )
-        cache.set(palette: AsyncTestSupport.makePalette(rgb: (10, 20, 30)), swatches: nil, forKey: cached.storageKey)
+        cache.set(palette: AsyncTestSupport.makePalette(rgb: (10, 20, 30)), swatches: SwatchMap(), forKey: cached.storageKey)
         let loader = AsyncPaletteGraphicLoader()
 
         guard case .success(let palette, _, true) = loader.phase(for: cached, cache: cache) else {
@@ -56,7 +56,7 @@ struct AsyncPaletteGraphicLoaderTests {
             configuration: .init(),
             cacheKey: AnyHashable("seeded-key")
         )
-        cache.set(palette: palette, swatches: nil, forKey: context.storageKey)
+        cache.set(palette: palette, swatches: SwatchMap(), forKey: context.storageKey)
 
         let loader = AsyncPaletteGraphicLoader()
         loader.load(context: context, cache: cache)

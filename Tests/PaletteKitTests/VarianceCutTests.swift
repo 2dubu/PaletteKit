@@ -75,8 +75,10 @@ struct VarianceCutTests {
         let first = VarianceCut.clusters(of: colors, maxCount: 16)
         let second = VarianceCut.clusters(of: colors, maxCount: 16)
 
+        let clusteredPopulation: Double = first.reduce(0) { $0 + $1.population }
+        let totalWeight: Double = colors.reduce(0) { $0 + $1.weight }
         #expect(first.count == 16)
-        #expect(first.map(\.population).reduce(0, +) == colors.map(\.weight).reduce(0, +))
+        #expect(clusteredPopulation == totalWeight)
         #expect(first.map(\.lab) == second.map(\.lab))
         #expect(VarianceCut.clusters(of: [], maxCount: 4).isEmpty)
     }

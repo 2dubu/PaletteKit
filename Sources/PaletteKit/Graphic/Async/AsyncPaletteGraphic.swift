@@ -41,7 +41,7 @@ import SwiftUI
 @MainActor
 public struct AsyncPaletteGraphic<Content: View>: View {
     private let image: ImageSource
-    private let extractionOptions: ExtractionOptions
+    private let extractionConfiguration: PaletteExtractor.Configuration
     private let cache: PaletteCache?
     private let cacheKey: AnyHashable?
     private let onFailure: ((any Error) -> Void)?
@@ -53,14 +53,14 @@ public struct AsyncPaletteGraphic<Content: View>: View {
     /// Internal designated init — both public inits delegate here.
     init(
         image: ImageSource,
-        extractionOptions: ExtractionOptions,
+        extractionConfiguration: PaletteExtractor.Configuration,
         cache: PaletteCache?,
         cacheKey: AnyHashable?,
         onFailure: ((any Error) -> Void)?,
         @ViewBuilder content: @escaping (AsyncPaletteGraphicPhase) -> Content
     ) {
         self.image = image
-        self.extractionOptions = extractionOptions
+        self.extractionConfiguration = extractionConfiguration
         self.cache = cache
         self.cacheKey = cacheKey
         self.onFailure = onFailure
@@ -72,14 +72,14 @@ public struct AsyncPaletteGraphic<Content: View>: View {
     /// no callback parameters (observe via the phase itself).
     public init(
         image: ImageSource,
-        extractionOptions: ExtractionOptions = .init(),
+        extractionConfiguration: PaletteExtractor.Configuration = .init(),
         cache: PaletteCache? = .shared,
         cacheKey: AnyHashable? = nil,
         @ViewBuilder content: @escaping (AsyncPaletteGraphicPhase) -> Content
     ) {
         self.init(
             image: image,
-            extractionOptions: extractionOptions,
+            extractionConfiguration: extractionConfiguration,
             cache: cache,
             cacheKey: cacheKey,
             onFailure: nil,
@@ -89,7 +89,7 @@ public struct AsyncPaletteGraphic<Content: View>: View {
 
     public var body: some View {
         let context = ResolutionContext(
-            image: image, options: extractionOptions, cacheKey: cacheKey
+            image: image, configuration: extractionConfiguration, cacheKey: cacheKey
         )
         let phase = loader.phase(for: context, cache: cache)
         ZStack {
@@ -126,7 +126,7 @@ extension AsyncPaletteGraphic where Content == AnyView {
     /// `configuration.swatchStrategy` on the supplied `Configuration`.
     public init<Placeholder: View>(
         image: ImageSource,
-        extractionOptions: ExtractionOptions = .init(),
+        extractionConfiguration: PaletteExtractor.Configuration = .init(),
         configuration: PaletteGraphic.Configuration = .init(),
         cache: PaletteCache? = .shared,
         cacheKey: AnyHashable? = nil,
@@ -135,7 +135,7 @@ extension AsyncPaletteGraphic where Content == AnyView {
     ) {
         self.init(
             image: image,
-            extractionOptions: extractionOptions,
+            extractionConfiguration: extractionConfiguration,
             cache: cache,
             cacheKey: cacheKey,
             onFailure: onFailure
@@ -160,7 +160,7 @@ extension AsyncPaletteGraphic where Content == AnyView {
     /// Convenience init with default placeholder (`Color.clear`).
     public init(
         image: ImageSource,
-        extractionOptions: ExtractionOptions = .init(),
+        extractionConfiguration: PaletteExtractor.Configuration = .init(),
         configuration: PaletteGraphic.Configuration = .init(),
         cache: PaletteCache? = .shared,
         cacheKey: AnyHashable? = nil,
@@ -168,7 +168,7 @@ extension AsyncPaletteGraphic where Content == AnyView {
     ) {
         self.init(
             image: image,
-            extractionOptions: extractionOptions,
+            extractionConfiguration: extractionConfiguration,
             configuration: configuration,
             cache: cache,
             cacheKey: cacheKey,

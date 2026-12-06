@@ -3,13 +3,13 @@ import simd
 
 /// The rules that decide which pixels take part in an extraction.
 struct PixelFilters: Sendable, Equatable {
-    var ignoreWhite: Bool
+    var ignoresWhite: Bool
     var whiteThreshold: UInt8
     var alphaThreshold: UInt8
-    var minSaturation: Double
+    var minimumSaturation: Double
 
     /// Filters that accept every pixel with any opacity.
-    static let none = PixelFilters(ignoreWhite: false, whiteThreshold: 255, alphaThreshold: 1, minSaturation: 0)
+    static let none = PixelFilters(ignoresWhite: false, whiteThreshold: 255, alphaThreshold: 1, minimumSaturation: 0)
 }
 
 /// One occupied histogram bin, reduced to the mean color of its pixels.
@@ -79,13 +79,13 @@ struct ColorHistogram: Sendable {
                         blue = min(255, (blue * 255 + divisor / 2) / divisor)
                     }
 
-                    if filters.ignoreWhite, red > whiteThreshold, green > whiteThreshold, blue > whiteThreshold {
+                    if filters.ignoresWhite, red > whiteThreshold, green > whiteThreshold, blue > whiteThreshold {
                         continue
                     }
-                    if filters.minSaturation > 0 {
+                    if filters.minimumSaturation > 0 {
                         let strongest = max(red, green, blue)
                         let weakest = min(red, green, blue)
-                        if strongest == 0 || Double(strongest - weakest) < filters.minSaturation * Double(strongest) {
+                        if strongest == 0 || Double(strongest - weakest) < filters.minimumSaturation * Double(strongest) {
                             continue
                         }
                     }

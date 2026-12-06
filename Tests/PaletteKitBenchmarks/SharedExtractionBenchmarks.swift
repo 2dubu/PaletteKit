@@ -23,7 +23,7 @@ final class SharedExtractionBenchmarks: XCTestCase {
     private func measureResolution(_ operation: Operation) throws {
         let image = try makeImage()
         let extractor = PaletteExtractor()
-        let options = ExtractionOptions(colorCount: 10)
+        let configuration = PaletteExtractor.Configuration(maximumColorCount: 10)
         measure(metrics: [XCTClockMetric(), XCTCPUMetric()]) {
             let completed = expectation(description: "palette and swatches")
             Task {
@@ -33,13 +33,13 @@ final class SharedExtractionBenchmarks: XCTestCase {
                     let swatches: SwatchMap?
                     switch operation {
                     case .palette:
-                        palette = try await extractor.palette(from: .cgImage(image), options: options)
+                        palette = try await extractor.palette(from: .cgImage(image), configuration: configuration)
                         swatches = nil
                     case .separate:
-                        palette = try await extractor.palette(from: .cgImage(image), options: options)
-                        swatches = try await extractor.swatches(from: .cgImage(image), options: options)
+                        palette = try await extractor.palette(from: .cgImage(image), configuration: configuration)
+                        swatches = try await extractor.swatches(from: .cgImage(image), configuration: configuration)
                     case .shared:
-                        (palette, swatches) = try await extractor.paletteAndSwatches(from: .cgImage(image), options: options)
+                        (palette, swatches) = try await extractor.paletteAndSwatches(from: .cgImage(image), configuration: configuration)
                     }
                     consumedChecksum = checksum(palette: palette, swatches: swatches)
                 } catch {

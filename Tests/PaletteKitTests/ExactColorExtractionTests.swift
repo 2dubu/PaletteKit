@@ -10,7 +10,7 @@ struct ExactColorExtractionTests {
         let colors: [TestImage.Color] = [(255, 87, 34), (33, 150, 243), (76, 175, 80)]
         let image = TestImage.bands(colors, widths: [40, 30, 20])
 
-        let palette = try await PaletteExtractor().palette(from: .cgImage(image), options: .init(colorCount: 5))
+        let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 5))
 
         #expect(palette.colors.map(\.rgb) == colors.map { RGB(r: $0.r, g: $0.g, b: $0.b) })
         #expect(palette.colors.map(\.population) == [400, 300, 200])
@@ -28,7 +28,7 @@ struct ExactColorExtractionTests {
             colorSpace: CGColorSpace.displayP3
         )
 
-        let palette = try await PaletteExtractor().palette(from: .cgImage(image), options: .init(colorCount: 5))
+        let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 5))
 
         #expect(palette.colors.map(\.rgb) == [RGB(r: 215, g: 93, b: 31), RGB(r: 129, g: 56, b: 187)])
         #expect(palette.colors.map(\.population) == [400, 300])
@@ -38,7 +38,7 @@ struct ExactColorExtractionTests {
     func tiesAreOrderedByValue() async throws {
         let image = TestImage.bands([(255, 87, 34), (33, 150, 243)], widths: [45, 45])
 
-        let palette = try await PaletteExtractor().palette(from: .cgImage(image), options: .init(colorCount: 5))
+        let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 5))
 
         #expect(palette.colors.map(\.rgb) == [RGB(r: 33, g: 150, b: 243), RGB(r: 255, g: 87, b: 34)])
     }
@@ -47,7 +47,7 @@ struct ExactColorExtractionTests {
     func largerPalettesCluster() async throws {
         let image = TestImage.bands([(255, 87, 34), (33, 150, 243), (76, 175, 80)], widths: [40, 30, 20])
 
-        let palette = try await PaletteExtractor().palette(from: .cgImage(image), options: .init(colorCount: 2))
+        let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 2))
 
         #expect(palette.count == 2)
         #expect(palette.colors.reduce(0) { $0 + $1.population } == 900)
@@ -62,7 +62,7 @@ struct ExactColorExtractionTests {
             return x < 60 ? [255, 87, 34, 255] : [33, 150, 243, 255]
         }
 
-        let palette = try await PaletteExtractor().palette(from: .cgImage(image), options: .init(colorCount: 16))
+        let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 16))
 
         #expect(palette.colors.prefix(2).map(\.rgb) == [RGB(r: 255, g: 87, b: 34), RGB(r: 33, g: 150, b: 243)])
     }

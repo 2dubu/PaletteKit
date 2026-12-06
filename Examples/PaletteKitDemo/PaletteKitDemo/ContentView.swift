@@ -12,7 +12,7 @@ struct ContentView: View {
     @State private var errorMessage: String?
     @State private var isExtracting = false
 
-    @State private var options = ExtractionOptions()
+    @State private var configuration = PaletteExtractor.Configuration()
     @State private var extractionDuration: Duration?
     @State private var showOptionsSheet = false
 
@@ -70,8 +70,8 @@ struct ContentView: View {
             Task { await loadImage(from: newValue) }
         }
         .sheet(isPresented: $showOptionsSheet) {
-            ExtractionOptionsSheet(initialOptions: options) { updated in
-                options = updated
+            ExtractionOptionsSheet(initialConfiguration: configuration) { updated in
+                configuration = updated
                 triggerExtraction()
             }
         }
@@ -256,7 +256,7 @@ struct ContentView: View {
         do {
             let clock = ContinuousClock()
             let start = clock.now
-            let result = try await extractor.paletteAndSwatches(from: .data(imageData), options: options)
+            let result = try await extractor.paletteAndSwatches(from: .data(imageData), configuration: configuration)
             let duration = start.duration(to: clock.now)
             try Task.checkCancellation()
 

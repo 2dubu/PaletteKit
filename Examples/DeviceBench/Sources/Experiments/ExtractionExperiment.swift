@@ -13,21 +13,22 @@ struct ExtractionExperiment: Experiment {
 
     private struct Configuration: Sendable {
         let name: String
-        let downsample: Downsample
+        /// The longest edge the image is reduced to, or `nil` for full resolution.
+        let maximumPixelSize: Int?
 
-        var options: ExtractionOptions {
-            ExtractionOptions(downsample: downsample)
+        var configuration: PaletteExtractor.Configuration {
+            PaletteExtractor.Configuration(maximumPixelSize: maximumPixelSize)
         }
     }
 
     /// Every pixel of the image at its full size: the palette the other configurations are compared with.
-    private static let reference = Configuration(name: "full", downsample: .disabled)
+    private static let reference = Configuration(name: "full", maximumPixelSize: nil)
 
     private static let configurations: [Configuration] = [
-        Configuration(name: "default", downsample: .default),
-        Configuration(name: "edge128", downsample: .maxEdge(128)),
-        Configuration(name: "edge512", downsample: .maxEdge(512)),
-        Configuration(name: "edge1000", downsample: .maxEdge(1000)),
+        Configuration(name: "default", maximumPixelSize: PaletteExtractor.Configuration().maximumPixelSize),
+        Configuration(name: "edge128", maximumPixelSize: 128),
+        Configuration(name: "edge512", maximumPixelSize: 512),
+        Configuration(name: "edge1000", maximumPixelSize: 1000),
     ]
 
     private struct MemoryRecord: Encodable, Sendable {
@@ -59,10 +60,11 @@ struct ExtractionExperiment: Experiment {
         let height: Int
         let encodedBytes: Int
         let config: String
-        let downsample: String
+        /// The longest edge in pixels, or `nil` for full resolution.
+        let maximumPixelSize: Int?
         let warmupRuns: Int
         let runs: Int
-        /// The duration measured around `PaletteExtractor.palette(from:options:)`.
+        /// The duration measured around `PaletteExtractor.palette(from:configuration:)`.
         let wallMs: TimingSummary
         let memory: MemoryRecord
         let palette: [PaletteEntry]
@@ -141,18 +143,18 @@ struct ExtractionExperiment: Experiment {
         context: BenchContext
     ) async -> Palette? {
         // Full-resolution passes over a large image repeat less often.
-        let runs = configuration.downsample == .disabled && image.pixelCount > 4_000_000 ? 3 : 7
+        let runs = configuration.maximumPixelSize == nil && image.pixelCount > 4_000_000 ? 3 : 7
         do {
-            let options = configuration.options
+            let extraction = configuration.configuration
             let source = ImageSource.data(data)
             let footprintBefore = MemoryProbe.footprint()
 
             // The warm-up run absorbs first-use costs such as ImageIO plug-in loading.
-            var palette = try await extractor.palette(from: source, options: options)
+            var palette = try await extractor.palette(from: source, configuration: extraction)
             var samples: [Double] = []
             for _ in 0..<runs {
                 let start = Timing.clock.now
-                palette = try await extractor.palette(from: source, options: options)
+                palette = try await extractor.palette(from: source, configuration: extraction)
                 samples.append(Timing.milliseconds(Timing.clock.now - start))
             }
             let footprintAfter = MemoryProbe.footprint()
@@ -161,7 +163,7 @@ struct ExtractionExperiment: Experiment {
             // before and after says little about its cost. One more run, which is not timed,
             // is polled for its peak.
             let sampler = PeakFootprintSampler()
-            _ = try? await extractor.palette(from: source, options: options)
+            _ = try? await extractor.palette(from: source, configuration: extraction)
             let peak = sampler.stop()
 
             await context.emit(
@@ -173,7 +175,7 @@ struct ExtractionExperiment: Experiment {
                     height: image.height,
                     encodedBytes: image.byteCount,
                     config: configuration.name,
-                    downsample: Self.describe(configuration.downsample),
+                    maximumPixelSize: configuration.maximumPixelSize,
                     warmupRuns: 1,
                     runs: runs,
                     wallMs: TimingSummary(samples),
@@ -199,13 +201,6 @@ struct ExtractionExperiment: Experiment {
         var subject = ["image": image.image, "encoding": image.encoding.rawValue, "size": image.size.rawValue]
         subject["config"] = config
         return subject
-    }
-
-    private static func describe(_ downsample: Downsample) -> String {
-        switch downsample {
-        case .disabled: "disabled"
-        case .maxEdge(let edge): "maxEdge(\(edge))"
-        }
     }
 
     private static func oklab(_ color: PaletteColor) -> SIMD3<Double> {

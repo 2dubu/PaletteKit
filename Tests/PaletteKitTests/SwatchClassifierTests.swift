@@ -13,8 +13,7 @@ struct SwatchClassifierTests {
                 PaletteColor(r: 128, g: 128, b: 128, population: 200, proportion: 0.2),
                 PaletteColor(r: 30, g: 30, b: 30, population: 200, proportion: 0.2),
                 PaletteColor(r: 240, g: 240, b: 240, population: 200, proportion: 0.2),
-            ],
-            colorSpaceUsed: .sRGB
+            ]
         )
         let map = SwatchClassifier().classify(palette: palette)
         try #require(map.vibrant != nil)
@@ -23,7 +22,7 @@ struct SwatchClassifierTests {
 
     @Test("empty palette yields all-nil swatch map")
     func emptyPalette() async throws {
-        let palette = Palette(colors: [], colorSpaceUsed: .sRGB)
+        let palette = Palette(colors: [])
         let map = SwatchClassifier().classify(palette: palette)
         for role in SwatchRole.allCases {
             #expect(map[role] == nil)
@@ -38,8 +37,7 @@ struct SwatchClassifierTests {
                 PaletteColor(r: 100, g: 200, b: 100, population: 500, proportion: 0.25),
                 PaletteColor(r: 20, g: 20, b: 80, population: 500, proportion: 0.25),
                 PaletteColor(r: 240, g: 230, b: 200, population: 500, proportion: 0.25),
-            ],
-            colorSpaceUsed: .sRGB
+            ]
         )
         let map = SwatchClassifier().classify(palette: palette)
         let allColors = SwatchRole.allCases.compactMap { map[$0]?.color.rgb }
@@ -50,7 +48,7 @@ struct SwatchClassifierTests {
     func duplicateRGB() {
         let dominant = PaletteColor(r: 232, g: 67, b: 147, population: 100, proportion: 2.0 / 3.0)
         let duplicate = PaletteColor(rgb: dominant.rgb, population: 50, proportion: 1.0 / 3.0)
-        let palette = Palette(colors: [dominant, duplicate], colorSpaceUsed: .sRGB)
+        let palette = Palette(colors: [dominant, duplicate])
 
         let map = SwatchClassifier().classify(palette: palette)
         let assigned = SwatchRole.allCases.compactMap { map[$0]?.color }
@@ -64,7 +62,7 @@ struct SwatchClassifierTests {
         let dominant = PaletteColor(r: 232, g: 67, b: 147, population: 100, proportion: 0.5)
         let duplicate = PaletteColor(rgb: dominant.rgb, population: 60, proportion: 0.3)
         let alternate = PaletteColor(r: 230, g: 60, b: 140, population: 40, proportion: 0.2)
-        let palette = Palette(colors: [dominant, duplicate, alternate], colorSpaceUsed: .sRGB)
+        let palette = Palette(colors: [dominant, duplicate, alternate])
 
         let map = SwatchClassifier().classify(palette: palette)
         let assigned = SwatchRole.allCases.compactMap { map[$0]?.color.rgb }

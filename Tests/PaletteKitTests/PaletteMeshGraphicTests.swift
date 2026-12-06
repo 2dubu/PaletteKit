@@ -16,8 +16,7 @@ struct PaletteMeshGraphicViewTests {
             PaletteColor(r: 240, g: 240, b: 240),
             PaletteColor(r: 120, g: 120, b: 120),
             PaletteColor(r: 20, g: 20, b: 20),
-        ],
-        colorSpaceUsed: .oklch
+        ]
     )
 
     @Test("stores palette, configuration as passed")

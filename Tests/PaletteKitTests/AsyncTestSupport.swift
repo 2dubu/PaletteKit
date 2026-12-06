@@ -73,9 +73,64 @@ enum AsyncTestSupport {
     /// Hand-built tiny palette for cache fixtures.
     static func makePalette(rgb: (UInt8, UInt8, UInt8) = (200, 80, 40)) -> Palette {
         Palette(
-            colors: [PaletteColor(r: rgb.0, g: rgb.1, b: rgb.2)],
-            colorSpaceUsed: .oklch
+            colors: [PaletteColor(r: rgb.0, g: rgb.1, b: rgb.2)]
         )
+    }
+}
+
+/// A stand-in for palette extraction whose timing and outcome a test controls.
+actor StubExtraction {
+    /// Yields once when a suspended call begins waiting.
+    nonisolated let started: AsyncStream<Void>
+    private let entered: AsyncStream<Void>.Continuation
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var isReleased: Bool
+    private var remainingFailures: Int
+    private let result: Palette
+    private(set) var callCount = 0
+
+    /// - Parameters:
+    ///   - result: The palette every successful call returns.
+    ///   - failures: How many calls throw before one succeeds.
+    ///   - suspends: Whether calls wait for ``resume()`` before finishing.
+    init(
+        result: Palette = AsyncTestSupport.makePalette(rgb: (40, 60, 180)),
+        failures: Int = 0,
+        suspends: Bool = false
+    ) {
+        self.result = result
+        self.remainingFailures = failures
+        self.isReleased = !suspends
+        (started, entered) = AsyncStream<Void>.makeStream()
+    }
+
+    /// The closure to assign to `AsyncPaletteGraphicLoader.extract`.
+    nonisolated var closure: @Sendable (ImageSource, ExtractionOptions) async throws -> (palette: Palette, swatches: SwatchMap) {
+        { _, _ in try await self.run() }
+    }
+
+    func resume() {
+        isReleased = true
+        continuation?.resume()
+        continuation = nil
+    }
+
+    // Intentionally ignores cancellation: the loader must still stop before
+    // publishing even if an extraction completes normally.
+    private func run() async throws -> (palette: Palette, swatches: SwatchMap) {
+        callCount += 1
+        if !isReleased {
+            await withCheckedContinuation { continuation in
+                self.continuation = continuation
+                entered.yield()
+                entered.finish()
+            }
+        }
+        if remainingFailures > 0 {
+            remainingFailures -= 1
+            throw PaletteError.imageEmpty
+        }
+        return (result, SwatchMap())
     }
 }
 #endif

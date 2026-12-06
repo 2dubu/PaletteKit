@@ -11,7 +11,7 @@ final class PaletteMeshGraphicBenchmarks: XCTestCase {
             let b = UInt8((i * 23) & 0xFF)
             return PaletteColor(r: r, g: g, b: b)
         }
-        return Palette(colors: colors, colorSpaceUsed: .oklch)
+        return Palette(colors: colors)
     }()
 
     @MainActor

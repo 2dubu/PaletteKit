@@ -100,7 +100,7 @@ final class GraphicColorCountPickerTests: XCTestCase {
     }
 
     private func lab(_ colors: [PaletteColor]) -> CardLabView {
-        CardLabView(palette: Palette(colors: colors, colorSpaceUsed: .oklch), swatches: nil)
+        CardLabView(palette: Palette(colors: colors), swatches: nil)
     }
 
     private func gray(_ value: UInt8) -> PaletteColor { PaletteColor(r: value, g: value, b: value) }

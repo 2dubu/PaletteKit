@@ -94,7 +94,7 @@ public final class AsyncPaletteGraphicView: UIView {
 
     // MARK: - Internals
 
-    private let loader = AsyncPaletteGraphicLoader()
+    let loader = AsyncPaletteGraphicLoader()
     private var graphicView: PaletteGraphicView?
     private var defaultPlaceholder: UIView = {
         let v = UIView()

@@ -29,7 +29,7 @@ if it isn't already present. Subsequent runs skip that step.
 - Top-10 palette grid sorted by population.
 - Semantic swatches panel (vibrant / muted / darkVibrant / darkMuted /
   lightVibrant / lightMuted).
-- Timing panel with per-stage durations when `collectTimings: true`.
+- Extraction time for the current options.
 
 ## How it's wired
 

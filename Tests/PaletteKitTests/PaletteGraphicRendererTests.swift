@@ -11,8 +11,7 @@ struct PaletteGraphicRendererTests {
             PaletteColor(r: 150, g: 110, b: 90),
             PaletteColor(r: 70, g: 50, b: 35),
             PaletteColor(r: 30, g: 20, b: 10)
-        ],
-        colorSpaceUsed: .oklch
+        ]
     )
 
     @Test("resolveStopColors with count=2 returns [first, last] anchors")

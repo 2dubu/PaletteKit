@@ -1,212 +1,265 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UniformTypeIdentifiers
+import simd
 @testable import PaletteKit
 
 @Suite("PaletteExtractor")
 struct PaletteExtractorTests {
-    @Test("solid red image yields red dominant color")
-    func solidRed() async throws {
-        let image = try makeSolidImage(color: (255, 0, 0), size: 64)
-        let extractor = PaletteExtractor()
-        let color = try await extractor.dominantColor(from: .cgImage(image))
-        try #require(color != nil)
-        #expect(color!.rgb.r > 200)
-        #expect(color!.rgb.g < 50)
-        #expect(color!.rgb.b < 50)
-    }
+    private let extractor = PaletteExtractor()
 
-    @Test("solid black image yields near-black")
-    func solidBlack() async throws {
-        let image = try makeSolidImage(color: (0, 0, 0), size: 32)
-        let extractor = PaletteExtractor()
-        let options = ExtractionOptions(ignoreWhite: false)
-        let color = try await extractor.dominantColor(from: .cgImage(image), options: options)
-        try #require(color != nil)
-        #expect(color!.rgb.r < 30)
-        #expect(color!.rgb.g < 30)
-        #expect(color!.rgb.b < 30)
-    }
+    // MARK: - Results
 
-    @Test("white image with ignoreWhite relaxes filter and returns white")
-    func whiteWithRelax() async throws {
-        let image = try makeSolidImage(color: (255, 255, 255), size: 32)
-        let extractor = PaletteExtractor()
-        let palette = try await extractor.palette(from: .cgImage(image))
-        try #require(!palette.isEmpty)
-        let dominant = palette.dominant!
-        #expect(dominant.rgb.r > 240)
-        #expect(dominant.rgb.g > 240)
-        #expect(dominant.rgb.b > 240)
-    }
-
-    @Test("white image with fail strategy throws")
-    func whiteWithFail() async throws {
-        let image = try makeSolidImage(color: (255, 255, 255), size: 32)
-        let extractor = PaletteExtractor()
-        let options = ExtractionOptions(fallbackStrategy: .fail)
-        await #expect(throws: PaletteError.self) {
-            _ = try await extractor.palette(from: .cgImage(image), options: options)
-        }
-    }
-
-    @Test("two-color image yields both colors in palette")
+    @Test("a two-color image yields both colors with their shares")
     func twoColors() async throws {
-        let image = try makeTwoColorImage(
-            leftColor: (200, 30, 30),
-            rightColor: (30, 30, 200),
-            size: 64
-        )
-        let extractor = PaletteExtractor()
-        let palette = try await extractor.palette(
-            from: .cgImage(image),
-            options: ExtractionOptions(colorCount: 2, colorSpace: .sRGB)
-        )
-        #expect(palette.count >= 2)
-        let hasReddish = palette.colors.contains { $0.rgb.r > 150 && $0.rgb.b < 80 }
-        let hasBluish = palette.colors.contains { $0.rgb.b > 150 && $0.rgb.r < 80 }
-        #expect(hasReddish)
-        #expect(hasBluish)
+        let image = TestImage.bands([(200, 30, 30), (30, 30, 200)], widths: [48, 16], height: 64)
+
+        let palette = try await extractor.palette(from: .cgImage(image), options: .init(colorCount: 2))
+
+        #expect(palette.colors.map(\.rgb) == [RGB(r: 200, g: 30, b: 30), RGB(r: 30, g: 30, b: 200)])
+        #expect(palette.colors.map(\.proportion) == [0.75, 0.25])
+        #expect(try await extractor.dominantColor(from: .cgImage(image)) == palette.colors[0])
     }
 
-    @Test("proportions sum to approximately 1")
-    func proportionsSumToOne() async throws {
-        let image = try makeTwoColorImage(
-            leftColor: (200, 30, 30),
-            rightColor: (30, 30, 200),
-            size: 64
-        )
-        let extractor = PaletteExtractor()
-        let palette = try await extractor.palette(
-            from: .cgImage(image),
-            options: ExtractionOptions(colorCount: 5)
-        )
-        let totalProportion = palette.colors.reduce(0) { $0 + $1.proportion }
-        #expect(abs(totalProportion - 1) < 0.01)
-    }
+    @Test("a single requested color is the mean of the image")
+    func singleColor() async throws {
+        let image = TestImage.bands([(200, 30, 30), (30, 30, 200)], widths: [32, 32])
 
-    @Test("timings are populated when requested")
-    func timingsCollected() async throws {
-        let image = try makeSolidImage(color: (128, 64, 32), size: 32)
-        let extractor = PaletteExtractor()
-        let palette = try await extractor.palette(
-            from: .cgImage(image),
-            options: ExtractionOptions(collectTimings: true)
-        )
-        try #require(palette.timings != nil)
-        #expect(palette.timings!.quantizerUsed == "MMCQ-CPU")
-    }
+        let palette = try await extractor.palette(from: .cgImage(image), options: .init(colorCount: 1))
 
-    @Test("custom quantizer without preparation is honored")
-    func customQuantizer() async throws {
-        struct NoopQuantizer: Quantizer {
-            let name = "NOOP"
-            func quantize(pixels: [PixelTriplet], maxColors _: Int) async throws -> [QuantizedColor] {
-                guard let first = pixels.first else { return [] }
-                return [QuantizedColor(color: first, population: pixels.count)]
-            }
-        }
-
-        let image = try makeSolidImage(color: (10, 20, 30), size: 16)
-        let extractor = PaletteExtractor()
-        let palette = try await extractor.palette(
-            from: .cgImage(image),
-            options: ExtractionOptions(
-                colorSpace: .sRGB,
-                quantizer: .custom(NoopQuantizer()),
-                collectTimings: true
-            )
-        )
         #expect(palette.count == 1)
-        #expect(palette.colors.first?.rgb == RGB(r: 10, g: 20, b: 30))
-        #expect(palette.timings?.quantizerUsed == "NOOP")
+        #expect(palette.colors[0].population == 640)
+        let expected = (OKLab.lab(from: RGB(r: 200, g: 30, b: 30)) + OKLab.lab(from: RGB(r: 30, g: 30, b: 200))) / 2
+        #expect(simd_distance(OKLab.lab(from: palette.colors[0].rgb), expected) < 0.005)
     }
 
-    @Test("custom preparation failure prevents quantization")
-    func customPreparationFailure() async throws {
-        struct FailingPreparation: Quantizer {
-            let name = "FailingPreparation"
-            func prepare() async throws { throw PaletteError.imageEmpty }
-            func quantize(pixels: [PixelTriplet], maxColors: Int) async throws -> [QuantizedColor] {
-                Issue.record("quantization must not start after preparation fails")
-                return []
+    @Test("populations count the pixels that were read")
+    func populations() async throws {
+        let small = TestImage.photoLike(width: 100, height: 50)
+        let large = TestImage.photoLike(width: 1024, height: 512)
+        func total(_ image: CGImage, _ options: ExtractionOptions) async throws -> Int {
+            try await extractor.palette(from: .cgImage(image), options: options).colors.reduce(0) { $0 + $1.population }
+        }
+
+        #expect(try await total(small, .init(ignoreWhite: false)) == 100 * 50)
+        // The default limit reduces the longest edge to 256 pixels.
+        #expect(try await total(large, .init(ignoreWhite: false)) == 256 * 128)
+        #expect(try await total(large, .init(ignoreWhite: false, downsample: .maxEdge(512))) == 512 * 256)
+        #expect(try await total(large, .init(ignoreWhite: false, downsample: .disabled)) == 1024 * 512)
+    }
+
+    @Test("a photograph-like image is represented within a small color error")
+    func representationError() async throws {
+        let image = TestImage.photoLike()
+        let raster = try ImageRasterizer().rasterize(.cgImage(image), maxEdge: nil)
+
+        let palette = try await extractor.palette(from: .cgImage(image), options: .init(ignoreWhite: false))
+
+        let colors = palette.colors.map { OKLab.lab(from: $0.rgb) }
+        var total = 0.0
+        for y in 0..<raster.height {
+            for x in 0..<raster.width {
+                let pixel = OKLab.lab(from: raster.rgb(x: x, y: y))
+                total += colors.map { simd_distance($0, pixel) }.min()!
             }
         }
+        let meanError = total / Double(raster.width * raster.height)
 
-        let image = try makeSolidImage(color: (10, 20, 30), size: 16)
-        await #expect(throws: PaletteError.imageEmpty) {
-            _ = try await PaletteExtractor().palette(
-                from: .cgImage(image),
-                options: .init(quantizer: .custom(FailingPreparation()))
-            )
+        #expect(palette.count == 10)
+        #expect(meanError < 0.02)
+        // The small red accent keeps a color of its own.
+        #expect(palette.colors.contains { $0.rgb.r > 170 && $0.rgb.g < 80 && $0.rgb.b < 90 })
+    }
+
+    @Test("results are repeatable and sorted by population")
+    func repeatable() async throws {
+        let image = TestImage.photoLike()
+
+        let first = try await extractor.palette(from: .cgImage(image))
+        let second = try await extractor.palette(from: .cgImage(image))
+
+        #expect(first == second)
+        #expect(first.colors.map(\.population) == first.colors.map(\.population).sorted(by: >))
+        #expect(abs(first.colors.reduce(0) { $0 + $1.proportion } - 1) < 1e-9)
+    }
+
+    // MARK: - Regressions from 2.x
+
+    @Test("a neutral image yields neutral colors spread across its lightness range")
+    func neutralRamp() async throws {
+        // A gray ramp with one level of channel noise, like a scanned
+        // black-and-white photograph.
+        var state: UInt64 = 7
+        func jitter() -> Int {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int(state >> 33) % 3 - 1
+        }
+        let image = TestImage.make(width: 256, height: 64) { x, _ in
+            let channels = (0..<3).map { _ in UInt8(min(max(x + jitter(), 0), 255)) }
+            return channels + [255]
+        }
+
+        let palette = try await extractor.palette(from: .cgImage(image), options: .init(ignoreWhite: false))
+
+        #expect(palette.count == 10)
+        for color in palette.colors {
+            #expect(abs(Int(color.rgb.r) - Int(color.rgb.g)) <= 1 && abs(Int(color.rgb.g) - Int(color.rgb.b)) <= 1)
+        }
+        let lightness = palette.colors.map { $0.oklch.l }.sorted()
+        #expect(zip(lightness.dropFirst(), lightness).allSatisfy { $0 - $1 > 0.04 })
+    }
+
+    @Test("narrow vertical stripes are sampled evenly", arguments: [false, true])
+    func stripes(encoded: Bool) async throws {
+        // Ten-pixel stripes aligned with a ten-pixel sampling stride used to
+        // report a single color.
+        let image = TestImage.make(width: 2000, height: 100) { x, _ in
+            (x / 10) % 2 == 0 ? [220, 20, 20, 255] : [20, 20, 220, 255]
+        }
+        let source: ImageSource = encoded ? .data(try TestImage.encode(image, as: .png)) : .cgImage(image)
+
+        let palette = try await extractor.palette(from: source, options: .init(colorCount: 2))
+
+        let red = try #require(palette.colors.first { $0.rgb.r > $0.rgb.b })
+        let blue = try #require(palette.colors.first { $0.rgb.b > $0.rgb.r })
+        #expect((0.4...0.6).contains(red.proportion))
+        #expect((0.4...0.6).contains(blue.proportion))
+    }
+
+    @Test("translucent pixels contribute their own color")
+    func translucentColor() async throws {
+        // Pure red at alpha 128, stored premultiplied.
+        let image = TestImage.make(width: 16, height: 16) { _, _ in [128, 0, 0, 128] }
+
+        let palette = try await extractor.palette(from: .cgImage(image))
+
+        #expect(palette.colors.map(\.rgb) == [RGB(r: 255, g: 0, b: 0)])
+    }
+
+    // MARK: - Filters and fallbacks
+
+    @Test("an all-white image relaxes the white filter")
+    func whiteImage() async throws {
+        let image = TestImage.solid((255, 255, 255))
+
+        let palette = try await extractor.palette(from: .cgImage(image))
+
+        #expect(palette.colors.map(\.rgb) == [RGB(r: 255, g: 255, b: 255)])
+        await #expect(throws: PaletteError.allPixelsFiltered) {
+            _ = try await extractor.palette(from: .cgImage(image), options: .init(fallbackStrategy: .fail))
         }
     }
-}
 
-// MARK: - Test image builders
+    @Test("faint pixels are used only when nothing else is visible")
+    func relaxedAlpha() async throws {
+        let faint = TestImage.make(width: 8, height: 8) { _, _ in [10, 20, 30, 40] }
 
-private func makeSolidImage(color: (UInt8, UInt8, UInt8), size: Int) throws -> CGImage {
-    let width = size
-    let height = size
-    let bytesPerRow = width * 4
-    var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
-    for row in 0..<height {
-        for column in 0..<width {
-            let offset = row * bytesPerRow + column * 4
-            pixels[offset] = color.0
-            pixels[offset + 1] = color.1
-            pixels[offset + 2] = color.2
-            pixels[offset + 3] = 255
+        let palette = try await extractor.palette(from: .cgImage(faint))
+
+        #expect(palette.colors.map(\.rgb) == [RGB(r: 64, g: 128, b: 191)])
+    }
+
+    @Test("a fully transparent image has no palette")
+    func transparentImage() async throws {
+        let image = TestImage.make(width: 8, height: 8) { _, _ in [0, 0, 0, 0] }
+
+        await #expect(throws: PaletteError.allPixelsFiltered) {
+            _ = try await extractor.palette(from: .cgImage(image))
         }
     }
-    return try makeCGImage(pixels: pixels, width: width, height: height, bytesPerRow: bytesPerRow)
-}
 
-private func makeTwoColorImage(
-    leftColor: (UInt8, UInt8, UInt8),
-    rightColor: (UInt8, UInt8, UInt8),
-    size: Int
-) throws -> CGImage {
-    let width = size
-    let height = size
-    let bytesPerRow = width * 4
-    var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
-    for row in 0..<height {
-        for column in 0..<width {
-            let offset = row * bytesPerRow + column * 4
-            let color = column < width / 2 ? leftColor : rightColor
-            pixels[offset] = color.0
-            pixels[offset + 1] = color.1
-            pixels[offset + 2] = color.2
-            pixels[offset + 3] = 255
+    @Test("the saturation filter keeps only vivid pixels")
+    func saturationFilter() async throws {
+        let image = TestImage.bands([(128, 128, 128), (220, 30, 30)], widths: [60, 4])
+
+        let palette = try await extractor.palette(from: .cgImage(image), options: .init(minSaturation: 0.5))
+
+        #expect(palette.colors.map(\.rgb) == [RGB(r: 220, g: 30, b: 30)])
+    }
+
+    // MARK: - Options
+
+    @Test("out-of-range options are rejected", arguments: [
+        ExtractionOptions(colorCount: 0),
+        ExtractionOptions(colorCount: 257),
+        ExtractionOptions(colorCount: -3),
+        ExtractionOptions(downsample: .maxEdge(0)),
+        ExtractionOptions(downsample: .maxEdge(-64)),
+    ])
+    func invalidOptions(options: ExtractionOptions) async throws {
+        let image = TestImage.solid((10, 20, 30))
+
+        await #expect {
+            _ = try await extractor.palette(from: .cgImage(image), options: options)
+        } throws: { error in
+            guard case PaletteError.invalidOptions = error else { return false }
+            return true
         }
     }
-    return try makeCGImage(pixels: pixels, width: width, height: height, bytesPerRow: bytesPerRow)
-}
 
-private func makeCGImage(
-    pixels: [UInt8],
-    width: Int,
-    height: Int,
-    bytesPerRow: Int
-) throws -> CGImage {
-    let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
-    let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-    let provider = CGDataProvider(data: Data(pixels) as CFData)!
-    guard let image = CGImage(
-        width: width,
-        height: height,
-        bitsPerComponent: 8,
-        bitsPerPixel: 32,
-        bytesPerRow: bytesPerRow,
-        space: colorSpace,
-        bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
-        provider: provider,
-        decode: nil,
-        shouldInterpolate: false,
-        intent: .defaultIntent
-    ) else {
-        throw NSError(domain: "PaletteKitTests", code: -1)
+    @Test("the saturation option is clamped to its range")
+    func saturationClamp() {
+        #expect(ExtractionOptions(minSaturation: -1).minSaturation == 0)
+        #expect(ExtractionOptions(minSaturation: 3).minSaturation == 1)
     }
-    return image
+
+    // MARK: - Swatches
+
+    @Test("swatches do not depend on the requested palette size", arguments: [1, 5, 64, 256])
+    func swatchesIgnoreColorCount(colorCount: Int) async throws {
+        let image = TestImage.photoLike()
+
+        let reference = try await extractor.swatches(from: .cgImage(image))
+        let swatches = try await extractor.swatches(from: .cgImage(image), options: .init(colorCount: colorCount))
+
+        #expect(swatches == reference)
+        #expect(reference.vibrant != nil)
+    }
+
+    @Test("the combined call matches the separate ones")
+    func combinedExtraction() async throws {
+        let image = TestImage.photoLike()
+        let options = ExtractionOptions(colorCount: 6)
+
+        let combined = try await extractor.paletteAndSwatches(from: .cgImage(image), options: options)
+
+        #expect(combined.palette == (try await extractor.palette(from: .cgImage(image), options: options)))
+        #expect(combined.swatches == (try await extractor.swatches(from: .cgImage(image), options: options)))
+    }
+
+    // MARK: - Sources
+
+    @Test("encoded files decode from data and from a URL", arguments: [UTType.png, .jpeg, .heic])
+    func encodedSources(type: UTType) async throws {
+        let image = TestImage.solid((80, 20, 160), width: 300, height: 200, colorSpace: CGColorSpace.displayP3)
+        let data = try TestImage.encode(image, as: type)
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("palettekit-\(UUID().uuidString)")
+            .appendingPathExtension(type.preferredFilenameExtension ?? "img")
+        try data.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let fromData = try await extractor.dominantColor(from: .data(data))
+        let fromURL = try await extractor.dominantColor(from: .url(url))
+
+        // The result is the sRGB equivalent of the Display P3 color; lossy
+        // formats may move a channel slightly.
+        let expected = OKLab.srgb(from: OKLab.lab(from: RGB(r: 80, g: 20, b: 160), gamut: .displayP3))
+        #expect(abs(Int(fromData.rgb.r) - Int(expected.r)) <= 3)
+        #expect(abs(Int(fromData.rgb.g) - Int(expected.g)) <= 3)
+        #expect(abs(Int(fromData.rgb.b) - Int(expected.b)) <= 3)
+        #expect(fromData.rgb == fromURL.rgb)
+    }
+
+    @Test("a cancelled task throws instead of extracting")
+    func cancellation() async throws {
+        let image = TestImage.photoLike()
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await extractor.palette(from: .cgImage(image))
+        }
+
+        await #expect(throws: CancellationError.self) { _ = try await task.value }
+    }
 }

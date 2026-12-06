@@ -15,14 +15,13 @@ struct ResolutionContext: Hashable {
         self.image = image
         self.options = options
         self.cacheKey = cacheKey
-        self.optionsFingerprint = Self.optionsFingerprint(options)
     }
 
     /// A caller key supplements the source and extraction options.
     /// Digests and weak references avoid retaining source images in the cache.
     struct StorageKey: Hashable {
         let source: SourceIdentity
-        let options: String
+        let options: ExtractionOptions
         let caller: AnyHashable?
     }
 
@@ -47,8 +46,6 @@ struct ResolutionContext: Hashable {
         func hash(into hasher: inout Hasher) { hasher.combine(id) }
     }
 
-    private let optionsFingerprint: String
-
     /// Builds the cache identity. Encoded data is hashed here rather than in
     /// `init`, because views create and compare contexts on the main thread
     /// far more often than they reach the cache.
@@ -59,34 +56,11 @@ struct ResolutionContext: Hashable {
         case .data(let data): source = .data(SHA256.hash(data: data))
         case .cgImage(let image): source = .cgImage(ImageIdentity(image))
         }
-        return StorageKey(source: source, options: optionsFingerprint, caller: cacheKey)
-    }
-
-    private static func optionsFingerprint(_ options: ExtractionOptions) -> String {
-        // Timing collection does not invalidate a cached palette.
-        "c\(options.colorCount)" +
-        "-q\(options.quality.strideValue)" +
-        "-cs\(options.colorSpace.hashKey)" +
-        "-iw\(options.ignoreWhite ? "T" : "F")" +
-        "-wt\(options.whiteThreshold)" +
-        "-at\(options.alphaThreshold)" +
-        "-ms\(options.minSaturation)" +
-        "-fs\(options.fallbackStrategy.hashKey)" +
-        "-ao\(options.autoOrient ? "T" : "F")" +
-        "-ds\(downsampleFingerprint(options.downsample))" +
-        "-qz\(options.quantizer.hashKey)"
-    }
-
-    private static func downsampleFingerprint(_ downsample: Downsample) -> String {
-        switch downsample {
-        case .disabled: return "d"
-        case .automatic(let maxPixels): return "a\(maxPixels)"
-        case .maxEdge(let edge): return "e\(edge)"
-        }
+        return StorageKey(source: source, options: options, caller: cacheKey)
     }
 
     func hash(into hasher: inout Hasher) {
-        hasher.combine(optionsFingerprint)
+        hasher.combine(options)
         hasher.combine(cacheKey)
         switch image {
         case .url(let url): hasher.combine(url.absoluteString)
@@ -96,7 +70,7 @@ struct ResolutionContext: Hashable {
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        guard lhs.optionsFingerprint == rhs.optionsFingerprint, lhs.cacheKey == rhs.cacheKey else {
+        guard lhs.options == rhs.options, lhs.cacheKey == rhs.cacheKey else {
             return false
         }
         switch (lhs.image, rhs.image) {
@@ -142,9 +116,14 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
     /// extracted.
     var onSuccess: ((Palette, SwatchMap?, _ fromCache: Bool) -> Void)?
 
+    /// Produces the palette and swatches for a load. Tests replace it to
+    /// control when and how an extraction finishes.
+    var extract: @Sendable (ImageSource, ExtractionOptions) async throws -> (palette: Palette, swatches: SwatchMap) = {
+        try await PaletteExtractor().paletteAndSwatches(from: $0, options: $1)
+    }
+
     private var task: Task<Void, Never>?
     private var lastContext: ResolutionContext?
-    private let extractor = PaletteExtractor()
 
     /// Trigger a load. Cache hit lands in `.success` synchronously; miss
     /// transitions to `.loading` and kicks off an extraction `Task`.
@@ -180,15 +159,12 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
 
         // Cache miss path — go async.
         phase = .loading
-        let extractor = self.extractor
+        let extract = self.extract
         let onSuccessCallback = onSuccess
         let onFailureCallback = onFailure
         task = Task { [weak self] in
             do {
-                let (palette, swatches) = try await extractor.paletteAndSwatches(
-                    from: context.image,
-                    options: context.options
-                )
+                let (palette, swatches) = try await extract(context.image, context.options)
                 try Task.checkCancellation()
                 guard let self else { return }
                 if let cache, let storageKey {
@@ -237,45 +213,6 @@ final class AsyncPaletteGraphicLoader: ObservableObject {
 
     deinit {
         task?.cancel()
-    }
-}
-
-// MARK: - ColorSpace hashing helper
-
-private extension ColorSpace {
-    var hashKey: Int {
-        switch self {
-        case .sRGB: return 0
-        case .displayP3: return 1
-        case .oklch: return 2
-        }
-    }
-}
-
-private extension Quality {
-    var hashKey: Int { strideValue }
-}
-
-private extension FallbackStrategy {
-    var hashKey: Int {
-        switch self {
-        case .relax: return 0
-        case .fail: return 1
-        case .averageOnly: return 2
-        }
-    }
-}
-
-private extension QuantizerSelection {
-    /// `.custom` only contributes its case discriminant — the underlying
-    /// `any Quantizer` is opaque. Callers using `.custom` should pass an
-    /// explicit `cacheKey` if they need cache differentiation.
-    var hashKey: Int {
-        switch self {
-        case .auto: return 0
-        case .cpu: return 1
-        case .custom: return 2
-        }
     }
 }
 #endif

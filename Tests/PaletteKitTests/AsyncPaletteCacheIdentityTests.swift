@@ -96,18 +96,19 @@ struct AsyncPaletteCacheIdentityTests {
 
     @Test("forceLoad extracts new output and replaces the cached palette")
     func forceLoadRefreshesCache() async throws {
-        let quantizer = RefreshQuantizer()
+        let extraction = StubExtraction()
         let cache = PaletteCache(countLimit: 4)
         let loader = AsyncPaletteGraphicLoader()
+        loader.extract = extraction.closure
         let context = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40))),
-            options: .init(colorSpace: .sRGB, quantizer: .custom(quantizer)),
+            options: .init(),
             cacheKey: "refresh"
         )
         cache.set(palette: AsyncTestSupport.makePalette(rgb: (180, 60, 40)),
                   swatches: nil, forKey: context.storageKey)
         loader.load(context: context, cache: cache)
-        #expect(await quantizer.callCount == 0)
+        #expect(await extraction.callCount == 0)
         guard case .success(_, _, true) = loader.phase else {
             Issue.record("initial load must use cache")
             return
@@ -118,7 +119,7 @@ struct AsyncPaletteCacheIdentityTests {
         loader.forceLoad(context: context, cache: cache)
         let fromCache = try await AsyncTestSupport.nextEvent(from: events, waitingFor: "forced refresh")
         #expect(!fromCache)
-        let callsAfterRefresh = await quantizer.callCount
+        let callsAfterRefresh = await extraction.callCount
         #expect(callsAfterRefresh > 0)
         let expected = RGB(r: 40, g: 60, b: 180)
         guard case .success(let refreshed, _, false) = loader.phase else {
@@ -134,22 +135,12 @@ struct AsyncPaletteCacheIdentityTests {
             return
         }
         #expect(reused.colors.map(\.rgb) == [expected])
-        #expect(await quantizer.callCount == callsAfterRefresh)
+        #expect(await extraction.callCount == callsAfterRefresh)
     }
 }
 
 private struct SameDescriptionKey: Hashable, CustomStringConvertible {
     let value: Int
     var description: String { "1" }
-}
-
-private actor RefreshQuantizer: Quantizer {
-    nonisolated let name = "Refresh"
-    private(set) var callCount = 0
-    func prepare() async throws {}
-    func quantize(pixels: [PixelTriplet], maxColors: Int) async throws -> [QuantizedColor] {
-        callCount += 1
-        return [QuantizedColor(color: PixelTriplet(r: 40, g: 60, b: 180), population: pixels.count)]
-    }
 }
 #endif

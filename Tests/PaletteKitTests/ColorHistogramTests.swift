@@ -9,16 +9,16 @@ struct ColorHistogramTests {
     }
 
     private func filters(
-        ignoreWhite: Bool = false,
+        ignoresWhite: Bool = false,
         whiteThreshold: UInt8 = 250,
         alphaThreshold: UInt8 = 125,
-        minSaturation: Double = 0
+        minimumSaturation: Double = 0
     ) -> PixelFilters {
         PixelFilters(
-            ignoreWhite: ignoreWhite,
+            ignoresWhite: ignoresWhite,
             whiteThreshold: whiteThreshold,
             alphaThreshold: alphaThreshold,
-            minSaturation: minSaturation
+            minimumSaturation: minimumSaturation
         )
     }
 
@@ -47,7 +47,7 @@ struct ColorHistogramTests {
             [200, 200, 200, 200],
             [251, 251, 200, 255],
         ]
-        let histogram = ColorHistogram(image: raster(pixels), filters: filters(ignoreWhite: true))
+        let histogram = ColorHistogram(image: raster(pixels), filters: filters(ignoresWhite: true))
 
         #expect(histogram.exactColors == [RGB(r: 250, g: 250, b: 250): 1, RGB(r: 251, g: 251, b: 200): 1])
         #expect(ColorHistogram(image: raster(pixels), filters: filters()).pixelCount == 4)
@@ -56,7 +56,7 @@ struct ColorHistogramTests {
     @Test("the saturation filter drops grays and black")
     func saturationFilter() {
         let pixels: [[UInt8]] = [[100, 100, 100, 255], [0, 0, 0, 255], [200, 100, 100, 255], [200, 170, 170, 255]]
-        let histogram = ColorHistogram(image: raster(pixels), filters: filters(minSaturation: 0.2))
+        let histogram = ColorHistogram(image: raster(pixels), filters: filters(minimumSaturation: 0.2))
 
         #expect(histogram.exactColors == [RGB(r: 200, g: 100, b: 100): 1])
     }

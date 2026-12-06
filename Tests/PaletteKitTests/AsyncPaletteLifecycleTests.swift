@@ -14,12 +14,12 @@ struct AsyncPaletteLifecycleTests {
         loader.extract = extraction.closure
         let old = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40))),
-            options: .init(),
+            configuration: .init(),
             cacheKey: "old"
         )
         let next = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (40, 60, 180))),
-            options: .init(), cacheKey: "next"
+            configuration: .init(), cacheKey: "next"
         )
         let expected = AsyncTestSupport.makePalette(rgb: (40, 60, 180))
         cache.set(palette: expected, swatches: nil, forKey: next.storageKey)
@@ -52,7 +52,7 @@ struct AsyncPaletteLifecycleTests {
         let cache = PaletteCache(countLimit: 4)
         let context = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40))),
-            options: .init(),
+            configuration: .init(),
             cacheKey: AnyHashable("cancelled")
         )
         let loader = AsyncPaletteGraphicLoader()
@@ -88,7 +88,7 @@ struct AsyncPaletteLifecycleTests {
         let loader = AsyncPaletteGraphicLoader()
         let context = ResolutionContext(
             image: .cgImage(AsyncTestSupport.makeSolidImage(rgb: (180, 60, 40))),
-            options: .init(), cacheKey: nil
+            configuration: .init(), cacheKey: nil
         )
         let (events, continuation) = AsyncStream<Void>.makeStream()
         loader.onSuccess = { _, _, _ in continuation.yield(); continuation.finish() }
@@ -139,7 +139,7 @@ struct AsyncPaletteLifecycleTests {
         let (failures, failureContinuation) = AsyncStream<Void>.makeStream()
         view.onFailure = { _ in failureContinuation.yield(); failureContinuation.finish() }
         view.loader.extract = extraction.closure
-        view.extractionOptions = .init(colorCount: 5)
+        view.extractionConfiguration = .init(maximumColorCount: 5)
         #expect(view.subviews == [placeholder])
         do {
             try await AsyncTestSupport.nextEvent(from: extraction.started, waitingFor: "replacement load")

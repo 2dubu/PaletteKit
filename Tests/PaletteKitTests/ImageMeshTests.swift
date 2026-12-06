@@ -182,7 +182,7 @@ struct ImageMeshTests {
         await #expect {
             _ = try await ImageMesh(fitting: .cgImage(TestImage.solid((1, 2, 3))), columns: columns, rows: rows)
         } throws: { error in
-            guard case PaletteError.invalidOptions = error else { return false }
+            guard case PaletteError.invalidConfiguration = error else { return false }
             return true
         }
     }

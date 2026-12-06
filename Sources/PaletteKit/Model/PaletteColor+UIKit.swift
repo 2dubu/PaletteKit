@@ -7,9 +7,9 @@ extension UIColor {
     /// Create a UIColor from a ``PaletteColor``. Always sRGB-tagged with full opacity.
     public convenience init(_ paletteColor: PaletteColor) {
         self.init(
-            red: CGFloat(paletteColor.rgb.r) / 255,
-            green: CGFloat(paletteColor.rgb.g) / 255,
-            blue: CGFloat(paletteColor.rgb.b) / 255,
+            red: CGFloat(paletteColor.rgb.red) / 255,
+            green: CGFloat(paletteColor.rgb.green) / 255,
+            blue: CGFloat(paletteColor.rgb.blue) / 255,
             alpha: 1
         )
     }
@@ -21,9 +21,9 @@ extension PaletteColor {
     /// intermediate `UIColor` round-trip.
     public var cgColor: CGColor {
         CGColor(
-            srgbRed: CGFloat(rgb.r) / 255,
-            green: CGFloat(rgb.g) / 255,
-            blue: CGFloat(rgb.b) / 255,
+            srgbRed: CGFloat(rgb.red) / 255,
+            green: CGFloat(rgb.green) / 255,
+            blue: CGFloat(rgb.blue) / 255,
             alpha: 1
         )
     }

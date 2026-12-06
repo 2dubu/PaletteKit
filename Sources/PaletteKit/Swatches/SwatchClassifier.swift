@@ -91,11 +91,11 @@ public struct SwatchClassifier: Sendable {
         maxPopulation: Int
     ) -> Double {
         let lch = color.oklch
-        if lch.l < target.minL || lch.l > target.maxL { return -.infinity }
-        if lch.c < target.minC { return -.infinity }
+        if lch.lightness < target.minL || lch.lightness > target.maxL { return -.infinity }
+        if lch.chroma < target.minC { return -.infinity }
 
-        let lightnessCloseness = 1 - abs(lch.l - target.targetL)
-        let chromaCloseness = 1 - min(abs(lch.c - target.targetC) / 0.2, 1)
+        let lightnessCloseness = 1 - abs(lch.lightness - target.targetL)
+        let chromaCloseness = 1 - min(abs(lch.chroma - target.targetC) / 0.2, 1)
         let populationShare = maxPopulation > 0
             ? Double(color.population) / Double(maxPopulation)
             : 0

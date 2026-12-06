@@ -1,37 +1,59 @@
 import Foundation
 
+/// A color as three 8-bit sRGB channels.
 public struct RGB: Hashable, Sendable {
-    public var r: UInt8
-    public var g: UInt8
-    public var b: UInt8
+    /// The red channel, from 0 through 255.
+    public var red: UInt8
 
-    public init(r: UInt8, g: UInt8, b: UInt8) {
-        self.r = r
-        self.g = g
-        self.b = b
+    /// The green channel, from 0 through 255.
+    public var green: UInt8
+
+    /// The blue channel, from 0 through 255.
+    public var blue: UInt8
+
+    /// Creates a color from its sRGB channels.
+    public init(red: UInt8, green: UInt8, blue: UInt8) {
+        self.red = red
+        self.green = green
+        self.blue = blue
     }
 }
 
+/// A color in the HSL model, in the whole-number units CSS uses.
 public struct HSL: Hashable, Sendable {
-    public var h: Int
-    public var s: Int
-    public var l: Int
+    /// The hue angle in degrees, from 0 through 360.
+    public var hue: Int
 
-    public init(h: Int, s: Int, l: Int) {
-        self.h = h
-        self.s = s
-        self.l = l
+    /// The saturation as a percentage, from 0 through 100.
+    public var saturation: Int
+
+    /// The lightness as a percentage, from 0 through 100.
+    public var lightness: Int
+
+    /// Creates a color from its HSL components.
+    public init(hue: Int, saturation: Int, lightness: Int) {
+        self.hue = hue
+        self.saturation = saturation
+        self.lightness = lightness
     }
 }
 
+/// A color in OKLCH, the polar form of the OKLab perceptual color space.
 public struct OKLCH: Hashable, Sendable {
-    public var l: Double
-    public var c: Double
-    public var h: Double
+    /// The perceived lightness, from 0 for black through 1 for white.
+    public var lightness: Double
 
-    public init(l: Double, c: Double, h: Double) {
-        self.l = l
-        self.c = c
-        self.h = h
+    /// The colorfulness, from 0 for a gray upward. sRGB colors stay below
+    /// about 0.33.
+    public var chroma: Double
+
+    /// The hue angle in degrees, from 0 up to 360.
+    public var hue: Double
+
+    /// Creates a color from its OKLCH components.
+    public init(lightness: Double, chroma: Double, hue: Double) {
+        self.lightness = lightness
+        self.chroma = chroma
+        self.hue = hue
     }
 }

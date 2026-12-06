@@ -9,15 +9,15 @@ struct SwatchClassifierTests {
     func vibrantAssignment() async throws {
         let palette = Palette(
             colors: [
-                PaletteColor(r: 232, g: 67, b: 147, population: 400, proportion: 0.4),
-                PaletteColor(r: 128, g: 128, b: 128, population: 200, proportion: 0.2),
-                PaletteColor(r: 30, g: 30, b: 30, population: 200, proportion: 0.2),
-                PaletteColor(r: 240, g: 240, b: 240, population: 200, proportion: 0.2),
+                PaletteColor(red: 232, green: 67, blue: 147, population: 400, proportion: 0.4),
+                PaletteColor(red: 128, green: 128, blue: 128, population: 200, proportion: 0.2),
+                PaletteColor(red: 30, green: 30, blue: 30, population: 200, proportion: 0.2),
+                PaletteColor(red: 240, green: 240, blue: 240, population: 200, proportion: 0.2),
             ]
         )
         let map = SwatchClassifier().classify(palette: palette)
         try #require(map.vibrant != nil)
-        #expect(map.vibrant?.color.rgb.r ?? 0 > 180)
+        #expect(map.vibrant?.color.rgb.red ?? 0 > 180)
     }
 
     @Test("empty palette yields all-nil swatch map")
@@ -33,10 +33,10 @@ struct SwatchClassifierTests {
     func rolesUnique() async throws {
         let palette = Palette(
             colors: [
-                PaletteColor(r: 232, g: 67, b: 147, population: 500, proportion: 0.25),
-                PaletteColor(r: 100, g: 200, b: 100, population: 500, proportion: 0.25),
-                PaletteColor(r: 20, g: 20, b: 80, population: 500, proportion: 0.25),
-                PaletteColor(r: 240, g: 230, b: 200, population: 500, proportion: 0.25),
+                PaletteColor(red: 232, green: 67, blue: 147, population: 500, proportion: 0.25),
+                PaletteColor(red: 100, green: 200, blue: 100, population: 500, proportion: 0.25),
+                PaletteColor(red: 20, green: 20, blue: 80, population: 500, proportion: 0.25),
+                PaletteColor(red: 240, green: 230, blue: 200, population: 500, proportion: 0.25),
             ]
         )
         let map = SwatchClassifier().classify(palette: palette)
@@ -46,7 +46,7 @@ struct SwatchClassifierTests {
 
     @Test("duplicate RGB entries cannot occupy multiple roles")
     func duplicateRGB() {
-        let dominant = PaletteColor(r: 232, g: 67, b: 147, population: 100, proportion: 2.0 / 3.0)
+        let dominant = PaletteColor(red: 232, green: 67, blue: 147, population: 100, proportion: 2.0 / 3.0)
         let duplicate = PaletteColor(rgb: dominant.rgb, population: 50, proportion: 1.0 / 3.0)
         let palette = Palette(colors: [dominant, duplicate])
 
@@ -59,9 +59,9 @@ struct SwatchClassifierTests {
 
     @Test("fallback skips every entry of an already assigned RGB")
     func fallbackUsesDistinctRGB() {
-        let dominant = PaletteColor(r: 232, g: 67, b: 147, population: 100, proportion: 0.5)
+        let dominant = PaletteColor(red: 232, green: 67, blue: 147, population: 100, proportion: 0.5)
         let duplicate = PaletteColor(rgb: dominant.rgb, population: 60, proportion: 0.3)
-        let alternate = PaletteColor(r: 230, g: 60, b: 140, population: 40, proportion: 0.2)
+        let alternate = PaletteColor(red: 230, green: 60, blue: 140, population: 40, proportion: 0.2)
         let palette = Palette(colors: [dominant, duplicate, alternate])
 
         let map = SwatchClassifier().classify(palette: palette)

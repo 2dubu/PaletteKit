@@ -205,8 +205,8 @@ struct ExtractionExperiment: Experiment {
 
     private static func oklab(_ color: PaletteColor) -> SIMD3<Double> {
         let oklch = color.oklch
-        let hue = oklch.h * .pi / 180
-        return SIMD3(oklch.l, oklch.c * cos(hue), oklch.c * sin(hue))
+        let hue = oklch.hue * .pi / 180
+        return SIMD3(oklch.lightness, oklch.chroma * cos(hue), oklch.chroma * sin(hue))
     }
 
     private static func length(_ vector: SIMD3<Double>) -> Double {

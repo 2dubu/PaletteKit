@@ -7,7 +7,7 @@ import SwiftUI
 struct PaletteColorShapeStyleTests {
     @Test("Black resolves to (0, 0, 0, 1)")
     func resolveBlack() {
-        let color = PaletteColor(r: 0, g: 0, b: 0)
+        let color = PaletteColor(red: 0, green: 0, blue: 0)
         let resolved = color.resolve(in: EnvironmentValues())
         #expect(resolved.red == 0)
         #expect(resolved.green == 0)
@@ -17,7 +17,7 @@ struct PaletteColorShapeStyleTests {
 
     @Test("White resolves within one Float ULP of (1, 1, 1, 1)")
     func resolveWhite() {
-        let color = PaletteColor(r: 255, g: 255, b: 255)
+        let color = PaletteColor(red: 255, green: 255, blue: 255)
         let resolved = color.resolve(in: EnvironmentValues())
         // iOS 17.5 rounds sRGB white to 0.99999994.
         #expect(abs(resolved.red - 1) <= Float.ulpOfOne)
@@ -28,7 +28,7 @@ struct PaletteColorShapeStyleTests {
 
     @Test("Mid-RGB PaletteColor resolves to scaled 0-1 channels")
     func resolveMidRGB() {
-        let color = PaletteColor(r: 200, g: 100, b: 50)
+        let color = PaletteColor(red: 200, green: 100, blue: 50)
         let resolved = color.resolve(in: EnvironmentValues())
         #expect(abs(resolved.red - 200.0 / 255.0) < 1e-5)
         #expect(abs(resolved.green - 100.0 / 255.0) < 1e-5)
@@ -39,7 +39,7 @@ struct PaletteColorShapeStyleTests {
     @Test("linearRed reflects Apple's sRGB → linear conversion")
     func resolveLinearGamma() {
         // sRGB 128/255 ≈ 0.502 → linear ≈ 0.2159 (gamma decode)
-        let color = PaletteColor(r: 128, g: 128, b: 128)
+        let color = PaletteColor(red: 128, green: 128, blue: 128)
         let resolved = color.resolve(in: EnvironmentValues())
         let expectedLinear: Float = 0.2159
         #expect(abs(resolved.linearRed - expectedLinear) < 0.005)

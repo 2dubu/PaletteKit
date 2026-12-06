@@ -56,7 +56,7 @@ public struct ImageMesh: Sendable, Hashable {
 
     /// The control colors in row order, starting at the top left.
     public var colors: [RGB] {
-        colorLevels.map { RGB(r: $0.x * 17, g: $0.y * 17, b: $0.z * 17) }
+        colorLevels.map { RGB(red: $0.x * 17, green: $0.y * 17, blue: $0.z * 17) }
     }
 
     /// Fits a mesh to an image.

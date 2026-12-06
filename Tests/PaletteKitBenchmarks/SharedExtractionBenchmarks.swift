@@ -58,9 +58,9 @@ final class SharedExtractionBenchmarks: XCTestCase {
             result = (result ^ value) &* 1099511628211
         }
         func appendColor(_ color: PaletteColor) {
-            append(UInt64(color.rgb.r))
-            append(UInt64(color.rgb.g))
-            append(UInt64(color.rgb.b))
+            append(UInt64(color.rgb.red))
+            append(UInt64(color.rgb.green))
+            append(UInt64(color.rgb.blue))
             append(UInt64(color.population))
             append(color.proportion.bitPattern)
         }

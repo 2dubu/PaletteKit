@@ -7,10 +7,10 @@ import CoreGraphics
 struct PaletteGraphicRendererTests {
     private let palette = Palette(
         colors: [
-            PaletteColor(r: 200, g: 80, b: 40),
-            PaletteColor(r: 150, g: 110, b: 90),
-            PaletteColor(r: 70, g: 50, b: 35),
-            PaletteColor(r: 30, g: 20, b: 10)
+            PaletteColor(red: 200, green: 80, blue: 40),
+            PaletteColor(red: 150, green: 110, blue: 90),
+            PaletteColor(red: 70, green: 50, blue: 35),
+            PaletteColor(red: 30, green: 20, blue: 10)
         ]
     )
 
@@ -73,7 +73,7 @@ struct PaletteGraphicRendererTests {
 
     @Test("a graphic without grain is the plain gradient")
     func noGrainIsPlainGradient() throws {
-        let flat = Palette(colors: [PaletteColor(r: 200, g: 80, b: 40)])
+        let flat = Palette(colors: [PaletteColor(red: 200, green: 80, blue: 40)])
         let image = try #require(PaletteGraphicRenderer.makeCGImage(
             palette: flat, swatches: nil,
             configuration: .init(grain: .none), pixelSize: CGSize(width: 24, height: 16)
@@ -83,7 +83,7 @@ struct PaletteGraphicRendererTests {
         #expect(raster.dimensions == "24x16")
         for y in 0..<raster.height {
             for x in 0..<raster.width {
-                #expect(raster.rgb(x: x, y: y) == RGB(r: 200, g: 80, b: 40))
+                #expect(raster.rgb(x: x, y: y) == RGB(red: 200, green: 80, blue: 40))
             }
         }
     }
@@ -123,12 +123,12 @@ struct PaletteGraphicRendererTests {
             Swatch(color: c, role: role, titleTextColor: .white, bodyTextColor: .white)
         }
         return SwatchMap(
-            vibrant:      swatch(PaletteColor(r: 200, g: 80,  b: 40), .vibrant),
-            muted:        swatch(PaletteColor(r: 150, g: 110, b: 90), .muted),
-            darkVibrant:  swatch(PaletteColor(r: 90,  g: 30,  b: 10), .darkVibrant),
-            darkMuted:    swatch(PaletteColor(r: 70,  g: 50,  b: 35), .darkMuted),
-            lightVibrant: swatch(PaletteColor(r: 240, g: 150, b: 110), .lightVibrant),
-            lightMuted:   swatch(PaletteColor(r: 230, g: 200, b: 180), .lightMuted)
+            vibrant:      swatch(PaletteColor(red: 200, green: 80, blue: 40), .vibrant),
+            muted:        swatch(PaletteColor(red: 150, green: 110, blue: 90), .muted),
+            darkVibrant:  swatch(PaletteColor(red: 90, green: 30, blue: 10), .darkVibrant),
+            darkMuted:    swatch(PaletteColor(red: 70, green: 50, blue: 35), .darkMuted),
+            lightVibrant: swatch(PaletteColor(red: 240, green: 150, blue: 110), .lightVibrant),
+            lightMuted:   swatch(PaletteColor(red: 230, green: 200, blue: 180), .lightMuted)
         )
     }
 

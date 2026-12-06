@@ -38,7 +38,7 @@ internal enum PaletteMeshGraphicResolver {
         // render a different mesh on every launch.
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for color in palette.colors {
-            for byte in [color.rgb.r, color.rgb.g, color.rgb.b] {
+            for byte in [color.rgb.red, color.rgb.green, color.rgb.blue] {
                 hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01B3
             }
         }
@@ -113,7 +113,7 @@ internal enum PaletteMeshGraphicResolver {
 
         // 1. Empty palette → all slots clear/black.
         guard !palette.colors.isEmpty else {
-            return Array(repeating: PaletteColor(r: 0, g: 0, b: 0), count: slotCount)
+            return Array(repeating: PaletteColor(red: 0, green: 0, blue: 0), count: slotCount)
         }
 
         // 2. Population-weighted slot allocation (largest remainder method).
@@ -130,13 +130,13 @@ internal enum PaletteMeshGraphicResolver {
         // Safety net — `allocateSlots` is supposed to return exactly slotCount,
         // but guard against rounding edge cases.
         while working.count < slotCount {
-            working.append(palette.dominant ?? PaletteColor(r: 0, g: 0, b: 0))
+            working.append(palette.dominant ?? PaletteColor(red: 0, green: 0, blue: 0))
         }
         working = Array(working.prefix(slotCount))
 
         // 4. Spatial ordering: OKLCH L descending into rows; within each row,
         //    OKLCH C ascending. Same shape as before — only the input differs.
-        working.sort { $0.oklch.l > $1.oklch.l }
+        working.sort { $0.oklch.lightness > $1.oklch.lightness }
 
         let n = gridSize.width
         var arranged: [PaletteColor] = []
@@ -145,7 +145,7 @@ internal enum PaletteMeshGraphicResolver {
             let rowStart = row * n
             let rowEnd = rowStart + n
             var rowSlice = Array(working[rowStart..<rowEnd])
-            rowSlice.sort { $0.oklch.c < $1.oklch.c }
+            rowSlice.sort { $0.oklch.chroma < $1.oklch.chroma }
             arranged.append(contentsOf: rowSlice)
         }
         return arranged

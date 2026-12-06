@@ -18,8 +18,8 @@ struct ImageRasterizerTests {
 
         #expect(fromImage.dimensions == "100x50")
         #expect(fromData.dimensions == "100x50")
-        #expect(fromImage.rgb(x: 50, y: 25) == RGB(r: 80, g: 20, b: 160))
-        #expect(fromData.rgb(x: 50, y: 25) == RGB(r: 80, g: 20, b: 160))
+        #expect(fromImage.rgb(x: 50, y: 25) == RGB(red: 80, green: 20, blue: 160))
+        #expect(fromData.rgb(x: 50, y: 25) == RGB(red: 80, green: 20, blue: 160))
     }
 
     @Test("small images, missing limits, and tiny limits")
@@ -50,10 +50,10 @@ struct ImageRasterizerTests {
 
         #expect(cmykRaster.dimensions == "100x100")
         let red = cmykRaster.rgb(x: 50, y: 50)
-        #expect(red.r > 180 && red.g < 90 && red.b < 90)
+        #expect(red.red > 180 && red.green < 90 && red.blue < 90)
         #expect(grayRaster.dimensions == "100x100")
         let middle = grayRaster.rgb(x: 50, y: 50)
-        #expect(middle.r == middle.g && middle.g == middle.b)
+        #expect(middle.red == middle.green && middle.green == middle.blue)
     }
 
     @Test("wide-gamut sources are rasterized in Display P3")
@@ -66,7 +66,7 @@ struct ImageRasterizerTests {
         #expect(try rasterizer.rasterize(.cgImage(displayP3), maxEdge: nil).gamut == .displayP3)
         #expect(try rasterizer.rasterize(.cgImage(adobeRGB), maxEdge: nil).gamut == .displayP3)
         // Display P3 bytes pass through unchanged.
-        #expect(try rasterizer.rasterize(.cgImage(displayP3), maxEdge: nil).rgb(x: 0, y: 0) == RGB(r: 200, g: 100, b: 50))
+        #expect(try rasterizer.rasterize(.cgImage(displayP3), maxEdge: nil).rgb(x: 0, y: 0) == RGB(red: 200, green: 100, blue: 50))
     }
 
     @Test("every EXIF orientation is applied on both decoding paths", arguments: UInt32(1)...8)
@@ -95,8 +95,8 @@ struct ImageRasterizerTests {
                 image.rgb(x: image.width - 3, y: image.height - 3),
             ]
         }
-        let red = RGB(r: 255, g: 0, b: 0), green = RGB(r: 0, g: 255, b: 0)
-        let blue = RGB(r: 0, g: 0, b: 255), yellow = RGB(r: 255, g: 255, b: 0)
+        let red = RGB(red: 255, green: 0, blue: 0), green = RGB(red: 0, green: 255, blue: 0)
+        let blue = RGB(red: 0, green: 0, blue: 255), yellow = RGB(red: 255, green: 255, blue: 0)
         // Displayed corners in the order top-left, top-right, bottom-left, bottom-right.
         let expected: [UInt32: [RGB]] = [
             1: [red, green, blue, yellow],
@@ -131,8 +131,8 @@ struct ImageRasterizerTests {
         #expect(raster.dimensions == "32x64")
         let top = raster.rgb(x: 16, y: 8)
         let bottom = raster.rgb(x: 16, y: 56)
-        #expect(top.r > 180 && top.b < 70)
-        #expect(bottom.b > 180 && bottom.r < 70)
+        #expect(top.red > 180 && top.blue < 70)
+        #expect(bottom.blue > 180 && bottom.red < 70)
     }
 
     @Test("a thumbnail stored in a HEIC file stands in only when it is large enough and has the image's shape")
@@ -165,7 +165,7 @@ struct ImageRasterizerTests {
             let data = try TestImage.encode(image, as: .heic, embedsThumbnail: embedsThumbnail)
             let raster = try rasterizer.rasterize(.data(data), maxEdge: 256)
             #expect(raster.dimensions == "256x128")
-            #expect(raster.rgb(x: 64, y: 64).r > 180 && raster.rgb(x: 192, y: 64).b > 180)
+            #expect(raster.rgb(x: 64, y: 64).red > 180 && raster.rgb(x: 192, y: 64).blue > 180)
         }
     }
 

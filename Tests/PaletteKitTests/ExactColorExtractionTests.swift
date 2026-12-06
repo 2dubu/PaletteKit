@@ -12,7 +12,7 @@ struct ExactColorExtractionTests {
 
         let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 5))
 
-        #expect(palette.colors.map(\.rgb) == colors.map { RGB(r: $0.r, g: $0.g, b: $0.b) })
+        #expect(palette.colors.map(\.rgb) == colors.map { RGB(red: $0.red, green: $0.green, blue: $0.blue) })
         #expect(palette.colors.map(\.population) == [400, 300, 200])
         let shares: [Double] = [400.0 / 900, 300.0 / 900, 200.0 / 900]
         #expect(palette.colors.map(\.proportion) == shares)
@@ -30,7 +30,7 @@ struct ExactColorExtractionTests {
 
         let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 5))
 
-        #expect(palette.colors.map(\.rgb) == [RGB(r: 215, g: 93, b: 31), RGB(r: 129, g: 56, b: 187)])
+        #expect(palette.colors.map(\.rgb) == [RGB(red: 215, green: 93, blue: 31), RGB(red: 129, green: 56, blue: 187)])
         #expect(palette.colors.map(\.population) == [400, 300])
     }
 
@@ -40,7 +40,7 @@ struct ExactColorExtractionTests {
 
         let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 5))
 
-        #expect(palette.colors.map(\.rgb) == [RGB(r: 33, g: 150, b: 243), RGB(r: 255, g: 87, b: 34)])
+        #expect(palette.colors.map(\.rgb) == [RGB(red: 33, green: 150, blue: 243), RGB(red: 255, green: 87, blue: 34)])
     }
 
     @Test("more distinct colors than requested are clustered")
@@ -64,6 +64,6 @@ struct ExactColorExtractionTests {
 
         let palette = try await PaletteExtractor().palette(from: .cgImage(image), configuration: .init(maximumColorCount: 16))
 
-        #expect(palette.colors.prefix(2).map(\.rgb) == [RGB(r: 255, g: 87, b: 34), RGB(r: 33, g: 150, b: 243)])
+        #expect(palette.colors.prefix(2).map(\.rgb) == [RGB(red: 255, green: 87, blue: 34), RGB(red: 33, green: 150, blue: 243)])
     }
 }

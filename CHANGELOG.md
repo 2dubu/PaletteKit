@@ -5,6 +5,10 @@ All notable changes to PaletteKit are documented here.
 ## Unreleased
 
 ### Added
+- `ImageMesh`, a mesh gradient fitted to an image by least squares that
+  travels as 21 to 27 bytes, and `ImageMeshPlaceholder`, which shows it while
+  the image loads. `ImageMesh.makeCGImage(width:height:)` renders it without
+  SwiftUI.
 - `PaletteExtractor.paletteAndSwatches(from:options:)` returns a palette and
   swatches from one decode of the image.
 - `PaletteError.invalidOptions`. `Palette`, `SwatchMap`, and
@@ -52,7 +56,7 @@ All notable changes to PaletteKit are documented here.
   12 mini, it was slower than the CPU for the pixel counts the default options
   produce, and its results were identical.
 - The experimental image-positioned mesh (`@_spi(SpatialPrototype)`), its demo
-  screen, and the comparison harness. A fitted replacement follows.
+  screen, and the comparison harness. `ImageMesh` replaces it.
 
 ## 2.3.1
 

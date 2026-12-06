@@ -31,6 +31,13 @@ if it isn't already present. Subsequent runs skip that step.
   lightVibrant / lightMuted).
 - Extraction time for the current options.
 
+## Image mesh placeholder
+
+After picking an image, tap **Image Mesh Placeholder**. The screen shows the
+image next to the `ImageMesh` fitted to it, with the size of its compact form
+and the time the fit took. Switch the grid size to see how many bytes each
+level of detail costs, and copy the Base64 string to try it elsewhere.
+
 ## How it's wired
 
 - `project.yml` — XcodeGen spec (iOS 17+, Swift 6 strict concurrency, local

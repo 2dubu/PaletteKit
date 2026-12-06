@@ -141,4 +141,4 @@ to work; pick whichever reads better at the callsite.
   the sRGB output boundary.
 - See <doc:Options> for fine-grained control over quality, color count,
   filters, and backend selection.
-- See <doc:PerformanceTuning> for the Metal path and measurement tips.
+- See <doc:PerformanceTuning> for decoding costs and measurement tips.

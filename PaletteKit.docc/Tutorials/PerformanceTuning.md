@@ -16,51 +16,16 @@ target with `downsample`:
 ExtractionOptions(downsample: .maxEdge(1024))
 ```
 
-## Histogram: CPU vs Metal
+## Histogram
 
 MMCQ reads pixels once to fill a 32,768-bin 5-bit-per-channel histogram,
-then runs median-cut on that histogram. The histogram build is
-embarrassingly parallel; the median-cut phase is not.
+then runs median-cut on that histogram. Both steps run on the CPU.
 
-- ``MmcqQuantizer`` builds the histogram and runs median-cut on CPU.
-- ``MetalMmcqQuantizer`` dispatches the histogram as a compute shader,
-  then hands the result to the same median-cut engine.
-
-The Metal path pays a small cold-start cost the first time
-`MetalContext` is warmed up (shader compile + pipeline build). After
-that, subsequent extractions reuse the cached resources.
-
-## Auto-selection
-
-``QuantizerSelection/auto`` **always selects CPU MMCQ.** This keeps the default
-path predictable and avoids paying Metal setup and transfer costs without a
-workload-specific measurement.
-
-Metal is available for large, non-downsampled inputs. Whether it helps depends
-on the device, source image, sampling options, and call frequency. See
-<doc:Options> for the full "Choosing accuracy vs speed" decision tree, or
-compare the explicit overrides with `collectTimings`.
-
-```swift
-let cpu = ExtractionOptions(
-    quality: .highest,
-    downsample: .disabled,
-    quantizer: .cpu
-)
-let metal = ExtractionOptions(
-    quality: .highest,
-    downsample: .disabled,
-    quantizer: .metal
-)
-```
-
-On a Metal-capable target, device, shader, or pipeline creation failures are
-reported as extraction errors. Measure the path with your own representative
-images before enabling it in production.
-
-In `DEBUG` builds, PaletteKit emits a console hint when `.metal` is
-selected on input that's too small to benefit (sampled pixel count
-< 1M).
+An earlier Metal histogram backend was removed. Measured on an iPhone 18 Pro,
+it was about three times slower than the CPU for the roughly 100,000 pixels
+the default options sample, broke even near two million sampled pixels, and
+paid about 114 ms of shader setup on first use. On an iPhone 12 mini it was
+slower than the CPU at every size up to 12 million pixels.
 
 ## Instruments
 

@@ -274,8 +274,7 @@ private extension QuantizerSelection {
         switch self {
         case .auto: return 0
         case .cpu: return 1
-        case .metal: return 2
-        case .custom: return 3
+        case .custom: return 2
         }
     }
 }

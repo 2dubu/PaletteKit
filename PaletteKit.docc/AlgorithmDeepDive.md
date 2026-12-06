@@ -13,9 +13,7 @@ Exact palette parity is not guaranteed.
 
 Each pixel is downsampled from 8 bits per channel to 5 by right-shifting
 by 3. That produces a 32,768-bin 3-D histogram that fits comfortably in
-L2 cache. The ``MmcqQuantizer`` backend builds this histogram on CPU with
-a single loop; the ``MetalMmcqQuantizer`` backend builds it on the GPU
-with an atomic-add compute shader.
+L2 cache. ``MmcqQuantizer`` builds this histogram with a single loop.
 
 ### Step 2: initial VBox
 

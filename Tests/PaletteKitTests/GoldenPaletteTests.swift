@@ -2,9 +2,6 @@ import CoreGraphics
 import Foundation
 import Testing
 @testable import PaletteKit
-#if canImport(Metal)
-import Metal
-#endif
 
 @Suite("Golden palette")
 struct GoldenPaletteTests {
@@ -38,30 +35,6 @@ struct GoldenPaletteTests {
         )
         let unique = Set(palette.colors.map { "\($0.rgb.r)-\($0.rgb.g)-\($0.rgb.b)" })
         #expect(unique.count >= 5)
-    }
-
-    @Test("CPU and Metal agree on the dominant color for a gradient")
-    func cpuMetalAgreeOnGradient() async throws {
-        let image = try GoldenImages.gradient(width: 64, height: 64)
-        let extractor = PaletteExtractor()
-
-        let cpu = try await extractor.dominantColor(
-            from: .cgImage(image),
-            options: ExtractionOptions(colorSpace: .sRGB, quantizer: .cpu)
-        )
-        try #require(cpu != nil)
-
-        #if canImport(Metal)
-        guard MTLCreateSystemDefaultDevice() != nil else { return }
-        let metal = try await extractor.dominantColor(
-            from: .cgImage(image),
-            options: ExtractionOptions(colorSpace: .sRGB, quantizer: .metal)
-        )
-        try #require(metal != nil)
-        #expect(abs(Int(cpu!.rgb.r) - Int(metal!.rgb.r)) <= 8)
-        #expect(abs(Int(cpu!.rgb.g) - Int(metal!.rgb.g)) <= 8)
-        #expect(abs(Int(cpu!.rgb.b) - Int(metal!.rgb.b)) <= 8)
-        #endif
     }
 
     // MARK: - Helpers
@@ -119,21 +92,6 @@ enum GoldenImages {
                 pixels[offset] = color.0
                 pixels[offset + 1] = color.1
                 pixels[offset + 2] = color.2
-                pixels[offset + 3] = 255
-            }
-        }
-        return try makeImage(pixels: pixels, width: width, height: height, bytesPerRow: bytesPerRow)
-    }
-
-    static func gradient(width: Int, height: Int) throws -> CGImage {
-        let bytesPerRow = width * 4
-        var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
-        for row in 0..<height {
-            for column in 0..<width {
-                let offset = row * bytesPerRow + column * 4
-                pixels[offset] = UInt8(Double(column) / Double(max(width - 1, 1)) * 255)
-                pixels[offset + 1] = UInt8(Double(row) / Double(max(height - 1, 1)) * 255)
-                pixels[offset + 2] = 128
                 pixels[offset + 3] = 255
             }
         }

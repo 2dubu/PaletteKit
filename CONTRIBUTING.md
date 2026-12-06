@@ -64,7 +64,7 @@ developer machine.
 ## Performance-Sensitive Changes
 
 Palette extraction and quantization are hot paths. When changing their
-algorithms, allocations, image processing, or Metal integration:
+algorithms, allocations, or image processing:
 
 - explain the expected performance impact in the pull request;
 - include reproducible before-and-after measurements when the impact is

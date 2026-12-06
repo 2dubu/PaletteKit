@@ -6,7 +6,6 @@ public enum PaletteError: Error, Sendable, Equatable {
     case allPixelsFiltered
     case cancelled
     case unsupportedSource(description: String)
-    case metalUnavailable
 }
 
 extension PaletteError: CustomStringConvertible {
@@ -22,8 +21,6 @@ extension PaletteError: CustomStringConvertible {
             return "Extraction was cancelled."
         case .unsupportedSource(let description):
             return "Unsupported image source: \(description)"
-        case .metalUnavailable:
-            return "Metal quantizer was requested but no GPU is available on this device."
         }
     }
 }

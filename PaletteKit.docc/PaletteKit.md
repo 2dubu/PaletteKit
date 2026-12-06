@@ -1,8 +1,7 @@
 # ``PaletteKit``
 
 Swift image color extraction for dominant colors, ordered palettes, and
-semantic swatches, with MMCQ, OKLCH, Display P3-aware input handling, and an
-optional Metal backend.
+semantic swatches, with MMCQ, OKLCH, and Display P3-aware input handling.
 
 ## Overview
 
@@ -12,16 +11,15 @@ result adapters for SwiftUI, UIKit, and Core Graphics. PaletteKit is an
 independent Swift implementation inspired by
 [color-thief v3](https://github.com/lokesh/color-thief). It uses Apple-native
 facilities, including `CGImageSource` thumbnail decoding, EXIF-aware
-orientation, Display P3-aware conversion, OKLCH perceptual quantization, and a
-Metal compute-shader histogram path.
+orientation, Display P3-aware conversion, and OKLCH perceptual quantization.
 
 - **Async-only, Sendable API.** Every extraction entry point is `async throws`.
   `PaletteExtractor` is a value type so you can use one per call site or
   share it freely across actors.
 - **Rich `PaletteColor`.** Returns more than just RGB — hex, HSL, OKLCH,
   WCAG contrast, text color recommendations, population, proportion.
-- **Strategy-pattern quantizers.** MMCQ on CPU by default, Metal for
-  large images, or bring your own `Quantizer`.
+- **Strategy-pattern quantizers.** MMCQ by default, or bring your own
+  `Quantizer`.
 - **Display P3-aware extraction.** The default path detects P3 sources and
   uses a P3-to-OKLCH conversion before quantization. Built-in UI adapters emit
   sRGB; see <doc:ColorSpaces> for the exact boundary.
@@ -48,7 +46,7 @@ Thanks to [color-thief](https://github.com/lokesh/color-thief) by
 Lokesh Dhakar (MIT) for charting the way — the MMCQ algorithm family,
 OKLCH-first quantization, and the six-role swatch layout shaped
 PaletteKit's direction. PaletteKit reimagines those ideas for Apple platforms
-with a Metal compute histogram, Display P3-aware input conversion, Swift 6
+with Display P3-aware input conversion, Swift 6
 concurrency, and CGImageSource-based decoding. PaletteKit is an independent
 Swift implementation rather than an API-compatible wrapper, so exact palette
 parity is not guaranteed.
@@ -105,7 +103,6 @@ parity is not guaranteed.
 ### Custom backends
 - ``Quantizer``
 - ``MmcqQuantizer``
-- ``MetalMmcqQuantizer``
 - ``QuantizerSelection``
 
 ### Errors & diagnostics

@@ -2,7 +2,7 @@
 
 All notable changes to PaletteKit are documented here.
 
-## Unreleased
+## 2.3.1
 
 ### Fixed
 - `AnimatedPaletteGraphicView` no longer crashes when Low Power Mode changes,

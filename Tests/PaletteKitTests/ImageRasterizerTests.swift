@@ -116,6 +116,58 @@ struct ImageRasterizerTests {
         #expect(corners(viaThumbnail) == expected[orientation])
     }
 
+    @Test("a large file decoded at reduced size keeps its orientation", arguments: [UTType.tiff, .jpeg, .heic])
+    func reducedDecodeOrientation(type: UTType) throws {
+        // Stored red on the left and blue on the right; orientation 6 puts red on top.
+        let stored = TestImage.make(width: 1600, height: 800) { x, _ in
+            x < 800 ? [220, 20, 20, 255] : [20, 20, 220, 255]
+        }
+        guard TestImage.canEncode(type) else { return }
+        let data = try TestImage.encode(stored, as: type, orientation: 6)
+
+        let raster = try rasterizer.rasterize(.data(data), maxEdge: 128)
+
+        #expect(raster.dimensions == "64x128")
+        let top = raster.rgb(x: 32, y: 16)
+        let bottom = raster.rgb(x: 32, y: 112)
+        #expect(top.r > 180 && top.b < 70)
+        #expect(bottom.b > 180 && bottom.r < 70)
+    }
+
+    @Test("a thumbnail stored in a HEIC file stands in only when it is large enough and has the image's shape")
+    func embeddedThumbnail() throws {
+        guard TestImage.canEncode(.heic) else { return }
+        let image = TestImage.make(width: 2000, height: 1000) { x, _ in
+            x < 1000 ? [220, 20, 20, 255] : [20, 20, 220, 255]
+        }
+        func source(_ type: UTType, embedsThumbnail: Bool) throws -> CGImageSource {
+            let data = try TestImage.encode(image, as: type, embedsThumbnail: embedsThumbnail)
+            return try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        }
+        let withThumbnail = try source(.heic, embedsThumbnail: true)
+
+        // ImageIO stores a thumbnail of 320 pixels.
+        let accepted = try #require(ImageRasterizer.embeddedThumbnail(in: withThumbnail, edgeLimit: 256, aspectRatio: 2))
+        #expect(accepted.width == 320 && accepted.height == 160)
+        // Smaller than the limit, a different shape, no thumbnail, or a format that is not asked.
+        #expect(ImageRasterizer.embeddedThumbnail(in: withThumbnail, edgeLimit: 512, aspectRatio: 2) == nil)
+        #expect(ImageRasterizer.embeddedThumbnail(in: withThumbnail, edgeLimit: 256, aspectRatio: 1) == nil)
+        #expect(ImageRasterizer.embeddedThumbnail(
+            in: try source(.heic, embedsThumbnail: false), edgeLimit: 256, aspectRatio: 2
+        ) == nil)
+        #expect(ImageRasterizer.embeddedThumbnail(
+            in: try source(.jpeg, embedsThumbnail: true), edgeLimit: 64, aspectRatio: 2
+        ) == nil)
+
+        // Either way the result is the same picture.
+        for embedsThumbnail in [true, false] {
+            let data = try TestImage.encode(image, as: .heic, embedsThumbnail: embedsThumbnail)
+            let raster = try rasterizer.rasterize(.data(data), maxEdge: 256)
+            #expect(raster.dimensions == "256x128")
+            #expect(raster.rgb(x: 64, y: 64).r > 180 && raster.rgb(x: 192, y: 64).b > 180)
+        }
+    }
+
     @Test("unreadable and empty input is reported")
     func invalidInput() {
         #expect(throws: PaletteError.self) {

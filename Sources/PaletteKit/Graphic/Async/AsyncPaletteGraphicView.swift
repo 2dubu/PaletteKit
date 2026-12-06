@@ -12,10 +12,13 @@ import UIKit
 ///
 /// ```swift
 /// let view = AsyncPaletteGraphicView(frame: .zero)
-/// view.imageSource = .url(url)
 /// view.placeholderView = UIView()  // your custom placeholder
 /// view.onSuccess = { palette, swatches in /* analytics */ }
+/// view.imageSource = .url(url)
 /// ```
+///
+/// Assign ``imageSource`` last. A cached result resolves while the source is
+/// being set, so callbacks assigned afterwards miss it.
 ///
 /// When using inside `UICollectionViewCell`, call ``cancel()`` from
 /// `prepareForReuse` and clear ``imageSource``.
@@ -96,6 +99,8 @@ public final class AsyncPaletteGraphicView: UIView {
 
     let loader = AsyncPaletteGraphicLoader()
     private var graphicView: PaletteGraphicView?
+    /// The placeholder currently in the hierarchy, if any.
+    private var installedPlaceholder: UIView?
     private var defaultPlaceholder: UIView = {
         let v = UIView()
         v.backgroundColor = .clear
@@ -182,8 +187,10 @@ public final class AsyncPaletteGraphicView: UIView {
         let swap = { [weak self] in
             guard let self else { return }
             self.graphicView?.removeFromSuperview()
-            self.installPlaceholder(self.placeholderView ?? self.defaultPlaceholder)
-            self.addSubview(resolved)
+            self.installedPlaceholder?.removeFromSuperview()
+            self.installedPlaceholder = nil
+            // Behind anything the caller added on top.
+            self.insertSubview(resolved, at: 0)
             NSLayoutConstraint.activate([
                 resolved.topAnchor.constraint(equalTo: self.topAnchor),
                 resolved.bottomAnchor.constraint(equalTo: self.bottomAnchor),
@@ -210,9 +217,12 @@ public final class AsyncPaletteGraphicView: UIView {
     }
 
     private func installPlaceholder(_ view: UIView) {
-        for sub in subviews where sub !== graphicView { sub.removeFromSuperview() }
+        guard installedPlaceholder !== view || view.superview !== self else { return }
+        // Only the previous placeholder leaves; other subviews belong to the caller.
+        installedPlaceholder?.removeFromSuperview()
+        installedPlaceholder = view
         view.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(view)
+        insertSubview(view, at: 0)
         NSLayoutConstraint.activate([
             view.topAnchor.constraint(equalTo: topAnchor),
             view.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -225,7 +235,6 @@ public final class AsyncPaletteGraphicView: UIView {
         // Only swap visible placeholder; if a graphic is currently shown,
         // the new placeholder will be installed on the next loading transition.
         guard graphicView == nil else { return }
-        old?.removeFromSuperview()
         installPlaceholder(placeholderView ?? defaultPlaceholder)
     }
 }

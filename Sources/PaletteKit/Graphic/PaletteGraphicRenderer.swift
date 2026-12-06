@@ -9,6 +9,9 @@ import UIKit
 /// (SwiftUI) and ``PaletteGraphicView`` (UIKit). Pixel-equivalent output
 /// across both consumers.
 internal enum PaletteGraphicRenderer {
+    /// The largest width or height, in pixels, a graphic is rendered at.
+    private static let maxPixelDimension: CGFloat = 16_384
+
     nonisolated(unsafe) private static let context = CIContext(options: [.useSoftwareRenderer: false])
 
     /// Memoizes the rendered `CGImage` keyed by (palette signature +
@@ -29,6 +32,13 @@ internal enum PaletteGraphicRenderer {
         configuration: PaletteGraphic.Configuration,
         pixelSize: CGSize
     ) -> CGImage? {
+        // Sizes that are not finite, are empty, or exceed what a bitmap can
+        // hold would trap in the conversions below.
+        guard pixelSize.width.isFinite, pixelSize.height.isFinite,
+              (1...Self.maxPixelDimension).contains(pixelSize.width),
+              (1...Self.maxPixelDimension).contains(pixelSize.height)
+        else { return nil }
+
         let cacheKey = NSNumber(
             value: renderKey(palette: palette, swatches: swatches,
                              configuration: configuration, pixelSize: pixelSize)
@@ -43,9 +53,16 @@ internal enum PaletteGraphicRenderer {
         )
         let extent = CGRect(origin: .zero, size: pixelSize)
 
-        guard let gradient = makeGradient(
+        guard let gradientImage = makeGradient(
             extent: extent, stops: stopColors, configuration: configuration
         ) else { return nil }
+        // Without grain the gradient is the result; the Core Image stage
+        // would only copy it at many times the cost.
+        guard configuration.grain.intensity > 0 else {
+            cache.setObject(gradientImage, forKey: cacheKey)
+            return gradientImage
+        }
+        let gradient = CIImage(cgImage: gradientImage)
         guard let grain = makeGrain(
             extent: extent,
             intensity: configuration.grain.intensity,
@@ -223,7 +240,7 @@ internal enum PaletteGraphicRenderer {
         extent: CGRect,
         stops: [PaletteColor],
         configuration: PaletteGraphic.Configuration
-    ) -> CIImage? {
+    ) -> CGImage? {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1.0
         format.opaque = false
@@ -264,8 +281,7 @@ internal enum PaletteGraphicRenderer {
                 )
             }
         }
-        guard let cgImage = img.cgImage else { return nil }
-        return CIImage(cgImage: cgImage)
+        return img.cgImage
     }
 
     private static func makeGrain(

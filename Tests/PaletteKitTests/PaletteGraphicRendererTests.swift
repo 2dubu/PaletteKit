@@ -71,6 +71,36 @@ struct PaletteGraphicRendererTests {
         #expect(cg != nil)
     }
 
+    @Test("a graphic without grain is the plain gradient")
+    func noGrainIsPlainGradient() throws {
+        let flat = Palette(colors: [PaletteColor(r: 200, g: 80, b: 40)])
+        let image = try #require(PaletteGraphicRenderer.makeCGImage(
+            palette: flat, swatches: nil,
+            configuration: .init(grain: .none), pixelSize: CGSize(width: 24, height: 16)
+        ))
+        let raster = try ImageRasterizer().rasterize(.cgImage(image), maxEdge: nil, gamut: .sRGB)
+
+        #expect(raster.dimensions == "24x16")
+        for y in 0..<raster.height {
+            for x in 0..<raster.width {
+                #expect(raster.rgb(x: x, y: y) == RGB(r: 200, g: 80, b: 40))
+            }
+        }
+    }
+
+    @Test("unusable sizes return nil instead of trapping", arguments: [
+        CGSize(width: CGFloat.infinity, height: 10),
+        CGSize(width: 10, height: CGFloat.nan),
+        CGSize(width: 0, height: 10),
+        CGSize(width: -4, height: 10),
+        CGSize(width: 1e12, height: 10),
+    ])
+    func unusableSizes(size: CGSize) {
+        #expect(PaletteGraphicRenderer.makeCGImage(
+            palette: palette, swatches: nil, configuration: .init(), pixelSize: size
+        ) == nil)
+    }
+
     @Test("makeCGImage returns the same CGImage instance on cache hit")
     func cacheReturnsIdentity() {
         let configuration = PaletteGraphic.Configuration()
